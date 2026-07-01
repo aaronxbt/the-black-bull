@@ -297,6 +297,16 @@ export default function LivePriceWidget() {
             </button>
           </div>
 
+          <a
+            href="https://solscan.io/token/9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-2 bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 hover:text-blue-300 border border-blue-500/30 hover:border-blue-500/50 rounded-xl text-[11px] font-mono font-bold flex items-center justify-center gap-2 transition-all mt-2"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+            Verify Token & Market Data on Solscan ↗
+          </a>
+
           {data && (
             <div className="flex items-center gap-1.5 font-mono text-[9px] text-emerald-500 uppercase tracking-widest">
               <Star className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />

@@ -7,7 +7,6 @@ import React, { useState, useEffect } from 'react';
 import LandingPage from './components/LandingPage';
 import MiniGame from './components/MiniGame';
 import WalletChecker from './components/WalletChecker';
-import LivePriceWidget from './components/LivePriceWidget';
 import StatsSection from './components/StatsSection';
 import { Flame, Star, Compass, ShieldCheck, Twitter, MessageCircle } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -116,14 +115,9 @@ export default function App() {
           <StatsSection arcadeHistory={arcadeHistory} allTimeHigh={allTimeHigh} />
         </div>
 
-        {/* Live Ticker & Wallet Checker Section */}
-        <div className="py-8 border-t border-zinc-900/60 max-w-6xl mx-auto px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-            {/* Live Ticker */}
-            <LivePriceWidget />
-            {/* Wallet checker */}
-            <WalletChecker />
-          </div>
+        {/* Wallet Checker Section */}
+        <div className="py-8 border-t border-zinc-900/60 max-w-2xl mx-auto px-4">
+          <WalletChecker />
         </div>
 
         {/* Community Social Join Section (moved down, separated from main components) */}

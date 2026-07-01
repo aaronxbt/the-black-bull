@@ -148,8 +148,16 @@ export default function WalletChecker() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end">
-            <span className="text-[10px] font-mono text-zinc-500">
+          <div className="flex items-center justify-between text-[11px] font-mono">
+            <a
+              href="https://solscan.io/token/9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump#holders"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[10px] text-zinc-400 hover:text-blue-400 flex items-center gap-1 transition-colors"
+            >
+              <span>View Holders on Solscan ↗</span>
+            </a>
+            <span className="text-[10px] text-zinc-500">
               Contract Address is verified
             </span>
           </div>
@@ -179,17 +187,28 @@ export default function WalletChecker() {
               <div className="flex items-center justify-between bg-zinc-900/60 rounded-xl p-3 border border-zinc-850">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-green-500" />
-                  <span className="text-xs font-mono text-zinc-300 truncate max-w-[200px]">
+                  <span className="text-xs font-mono text-zinc-300 truncate max-w-[150px] md:max-w-[200px]">
                     {result.address}
                   </span>
                 </div>
-                <button
-                  onClick={copyAddress}
-                  className="text-zinc-500 hover:text-white p-1 transition-colors"
-                  title="Copy address"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`https://solscan.io/account/${result.address}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[10px] font-mono text-blue-400 hover:text-blue-300 px-2 py-1 bg-blue-500/10 border border-blue-500/20 rounded hover:bg-blue-500/20 transition-all"
+                    title="Verify Account Balance on Solscan"
+                  >
+                    Solscan ↗
+                  </a>
+                  <button
+                    onClick={copyAddress}
+                    className="text-zinc-500 hover:text-white p-1 transition-colors"
+                    title="Copy address"
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
               </div>
 
               {/* Balance & Badge */}

@@ -24,6 +24,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { ArcadeGameResult } from '../types';
 import { fetchAnsemTokenData } from '../utils/tokenApi';
+import LivePriceWidget from './LivePriceWidget';
 
 interface StatsSectionProps {
   arcadeHistory: ArcadeGameResult[];
@@ -495,8 +496,13 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
           </div>
         </div>
 
+        {/* Live Ticker Side Widget */}
+        <div className="lg:col-span-1">
+          <LivePriceWidget />
+        </div>
+
         {/* History / Attempts list */}
-        <div className="lg:col-span-2 bg-zinc-950/80 border border-zinc-900 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
+        <div className="lg:col-span-1 bg-zinc-950/80 border border-zinc-900 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between mb-4 pb-2 border-b border-zinc-900">
               <div className="flex items-center gap-2">
