@@ -1,0 +1,6 @@
+{
+  "name": "The Black Bull",
+  "description": "The official $ANSEM memecoin community dashboard, balance checker, and endless runner mini-game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
