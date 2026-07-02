@@ -168,7 +168,15 @@ export default function App() {
             This is a pure community hub built with conviction. No coward runs. Trade with vigilance. All graphic assets generated on-chain.
           </p>
           <div className="text-[10px] font-mono text-zinc-600 border-t border-zinc-950 pt-4">
-            Built for the $ANSEM community by • 2026
+            Built for the $ANSEM community by <a
+                href="https://x.com/xbt_warrior"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 md:flex-none text-center p-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-amber-500 rounded-xl border border-zinc-800 transition-colors flex items-center justify-center gap-2 text-xs font-mono font-bold"
+              >
+                <Twitter className="w-4 h-4" />
+                @xbt_warroir
+              </a> • 2026
           </div>
         </div>
       </footer>
