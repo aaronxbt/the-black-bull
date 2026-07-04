@@ -36,7 +36,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
     price: 0.00284,
     marketCap: 2840000,
     volume24h: 148000,
-    holders: 32415,
+    holders: 108000,
     trenchSaves: 1420,
     change24h: 12.45,
     isSimulated: true
@@ -56,6 +56,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
         price: data.price,
         marketCap: data.marketCap,
         volume24h: data.volume24h,
+        holders: data.holders || prev.holders,
         change24h: data.change24h,
         isSimulated: data.isSimulated
       }));

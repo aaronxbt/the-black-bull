@@ -8,6 +8,7 @@ export interface TokenData {
   change24h: number;
   marketCap: number;
   volume24h: number;
+  holders: number;
   isSimulated: boolean;
 }
 
@@ -21,6 +22,7 @@ export async function fetchAnsemTokenData(): Promise<TokenData> {
         change24h: data.change24h,
         marketCap: data.marketCap,
         volume24h: data.volume24h,
+        holders: data.holders || 108000,
         isSimulated: !!data.isSimulated,
       };
     }
@@ -34,6 +36,7 @@ export async function fetchAnsemTokenData(): Promise<TokenData> {
     change24h: 12.45,
     marketCap: 2840000,
     volume24h: 148000,
+    holders: 108000,
     isSimulated: true,
   };
 }
