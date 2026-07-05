@@ -141,10 +141,10 @@ export default function App() {
                 className="flex-1 md:flex-none text-center p-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-amber-500 rounded-xl border border-zinc-800 transition-colors flex items-center justify-center gap-2 text-xs font-mono font-bold"
               >
                 <Twitter className="w-4 h-4" />
-                Ansem
+                @blknoiz06
               </a>
               <a
-                href="https://t.me/blackbullsolana"
+                href="https://t.me/ansem"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 md:flex-none text-center p-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-amber-500 rounded-xl border border-zinc-800 transition-colors flex items-center justify-center gap-2 text-xs font-mono font-bold"

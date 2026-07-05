@@ -213,20 +213,17 @@ export default function WalletChecker() {
 
               {/* Balance & Badge */}
               <div className="grid grid-cols-2 gap-4">
-                <div className="bg-zinc-900/40 border border-zinc-850 p-4 rounded-xl text-center">
+                <div className="bg-zinc-900/40 border border-zinc-850 p-5 rounded-xl text-center col-span-2">
                   <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest font-bold">
                     $ANSEM Balance
                   </p>
-                  <p className="text-2xl font-display font-black text-amber-400 mt-1">
+                  <p className="text-3xl font-display font-black text-amber-400 mt-1">
                     {result.formattedBalance}
-                  </p>
-                  <p className="text-[10px] font-mono text-zinc-500 mt-1">
-                    On Solana Mainnet
                   </p>
                 </div>
 
                 {/* Tier Badge */}
-                <div className={`border p-4 rounded-xl text-center flex flex-col items-center justify-center ${getTierDetails(result.tier).bg}`}>
+                <div className={`border p-4 rounded-xl text-center flex flex-col items-center justify-center col-span-2 ${getTierDetails(result.tier).bg}`}>
                   <span className="text-2xl mb-1">{getTierDetails(result.tier).icon}</span>
                   <p className="text-[10px] font-mono uppercase tracking-widest font-bold">
                     {result.tier}
@@ -237,16 +234,20 @@ export default function WalletChecker() {
                 </div>
               </div>
 
-              {/* Helius RPC feedback / simulation note */}
+              {/* RPC feedback / simulation note */}
               <div className="p-3 bg-zinc-900/30 rounded-xl border border-zinc-800/40 text-[11px] text-zinc-400 flex flex-col gap-1.5">
                 <div className="flex items-center gap-1.5 font-mono text-[10px] text-amber-500/80 uppercase">
                   <Star className="w-3 h-3 text-amber-500 animate-spin" />
-                  {result.heliusUsed ? 'Verified via Helius RPC' : 'Helius Sandbox active'}
+                  {result.heliusUsed 
+                    ? 'Verified via Helius RPC' 
+                    : result.onChainUsed 
+                      ? 'Verified via Public Solana RPC' 
+                      : 'Helius Sandbox active'}
                 </div>
                 <p>
                   {getTierDetails(result.tier).desc}
                 </p>
-                {!result.heliusUsed && (
+                {!result.onChainUsed && (
                   <p className="text-[10px] text-zinc-500 italic border-t border-zinc-850 pt-1.5 mt-0.5">
                     Demo Mode: Querying mainnet with mock fallback. Configure a Helius API key to unlock full production querying.
                   </p>

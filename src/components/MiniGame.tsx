@@ -1331,7 +1331,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto py-8 px-4" id="minigame-container">
+    <div className="w-full max-w-6xl mx-auto py-8 px-4" id="minigame-container">
       <div className="text-center mb-6">
         <h3 className="text-xs uppercase tracking-widest text-amber-500 font-mono font-bold mb-2 flex items-center justify-center gap-1.5">
           <Zap className="w-4 h-4 text-amber-500 animate-bounce" />

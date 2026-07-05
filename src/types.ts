@@ -18,4 +18,5 @@ export interface WalletCheckResult {
   formattedBalance: string;
   tier: string;
   heliusUsed: boolean;
+  onChainUsed?: boolean;
 }

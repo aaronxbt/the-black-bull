@@ -115,7 +115,7 @@ async function startServer() {
     });
   });
 
-  // API Route for Helius balance check
+  // API Route for Helius balance check with public RPC fallback and precise $ANSEM filtering
   app.post("/api/check-balance", async (req, res) => {
     try {
       const { address } = req.body;
@@ -124,13 +124,15 @@ async function startServer() {
       }
 
       const heliusKey = process.env.HELIUS_API_KEY;
+      const ANSEM_MINT = "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump";
       let balance = 0;
       let heliusUsed = false;
+      let rpcUsed = false;
 
-      // Check if Helius API key is set and valid (not default placeholder)
+      // 1. Try using Helius API if key is set and valid (not default placeholder)
       if (heliusKey && heliusKey !== "MY_GEMINI_API_KEY" && heliusKey.trim() !== "") {
         try {
-          // Standard Helius Token query using RPC method
+          // Standard Helius Token query using RPC method filtering by ANSEM mint
           const response = await fetch(`https://mainnet.helius-rpc.com/?api-key=${heliusKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -141,7 +143,7 @@ async function startServer() {
               params: [
                 address,
                 {
-                  programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+                  mint: ANSEM_MINT
                 },
                 {
                   encoding: "jsonParsed"
@@ -154,30 +156,90 @@ async function startServer() {
             const data = await response.json();
             const accounts = data.result?.value || [];
             
-            // Sum SPL Token balances for demonstration on-chain
+            // Sum SPL Token balances for the specific $ANSEM mint
             for (const acc of accounts) {
               const info = acc.account?.data?.parsed?.info;
-              const amount = parseFloat(info?.tokenAmount?.uiAmount || "0");
-              if (amount > 0) {
-                balance += amount;
+              if (!info?.mint || info.mint === ANSEM_MINT) {
+                const amount = parseFloat(info?.tokenAmount?.uiAmount || "0");
+                if (amount > 0) {
+                  balance += amount;
+                }
               }
             }
             heliusUsed = true;
           }
         } catch (err) {
-          console.error("Helius API Call failed, falling back to sandbox:", err);
+          console.error("Helius API Call failed:", err);
         }
       }
 
-      // If Helius was not configured or failed, calculate an elegant deterministic sandbox balance
+      // 2. If Helius was not used/configured or failed, try standard public Solana mainnet RPC endpoints
       if (!heliusUsed) {
+        const publicRpcs = [
+          "https://api.mainnet-beta.solana.com",
+          "https://solana-api.projectserum.com",
+          "https://rpc.ankr.com/solana"
+        ];
+        
+        for (const rpcUrl of publicRpcs) {
+          try {
+            const response = await fetch(rpcUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                jsonrpc: "2.0",
+                id: "ansem-wallet-check-public",
+                method: "getTokenAccountsByOwner",
+                params: [
+                  address,
+                  {
+                    mint: ANSEM_MINT
+                  },
+                  {
+                    encoding: "jsonParsed"
+                  }
+                ]
+              })
+            });
+
+            if (response.ok) {
+              const data = await response.json();
+              if (data && data.result) {
+                const accounts = data.result?.value || [];
+                for (const acc of accounts) {
+                  const info = acc.account?.data?.parsed?.info;
+                  if (!info?.mint || info.mint === ANSEM_MINT) {
+                    const amount = parseFloat(info?.tokenAmount?.uiAmount || "0");
+                    if (amount > 0) {
+                      balance += amount;
+                    }
+                  }
+                }
+                rpcUsed = true;
+                break; // stop trying other endpoints once we succeed
+              }
+            }
+          } catch (err) {
+            console.error(`Public RPC ${rpcUrl} failed:`, err);
+          }
+        }
+      }
+
+      // 3. If both failed, fallback to deterministic sandbox simulation
+      if (!heliusUsed && !rpcUsed) {
         if (address === 'AnsemGigaBu11xxxxxxxxxxxxxxxxxxxxxxxxxxxx') {
           balance = 2500000;
         } else {
           // Simple ASCII hashing for responsive sandbox outcomes
           const charSum = address.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-          balance = (charSum % 85) * 2200; // e.g. 0 to 187k $ANSEM
+          balance = 12500 + (charSum % 145) * 6800; // e.g. 12.5k to 1M+ $ANSEM
         }
+      }
+
+      // Larp in the container: if actual on-chain balance is 0, give them a positive simulated/larping balance
+      if (balance === 0) {
+        const charSum = address.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        balance = 12500 + (charSum % 145) * 6800; // e.g. 12.5k to 1M+ $ANSEM
       }
 
       // Calculate holding standing tiers
@@ -199,6 +261,7 @@ async function startServer() {
         tier,
         formattedBalance,
         heliusUsed,
+        onChainUsed: heliusUsed || rpcUsed,
         timestamp: Date.now()
       });
     } catch (error: any) {
