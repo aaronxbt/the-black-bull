@@ -129,7 +129,7 @@ export default function App() {
                 Join the Charge
               </h3>
               <p className="text-xs text-zinc-400 mt-1 max-w-md">
-                Follow the updates, join active trench fighters, and track updates from @blknoiz06 regarding the official $ANSEM launch.
+                Follow and join the True $ANSEM Believers Community Stay locked in with real-time updates and the dedicated $ANSEM community.
               </p>
             </div>
 
@@ -151,6 +151,15 @@ export default function App() {
               >
                 <MessageCircle className="w-4 h-4" />
                 Telegram
+              </a>
+              <a
+                href="https://x.com/i/chat/group_join/g2075623813824577888/0TYA18hRZR"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 md:flex-none text-center p-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-amber-500 rounded-xl border border-zinc-800 transition-colors flex items-center justify-center gap-2 text-xs font-mono font-bold"
+              >
+                <Twitter className="w-4 h-4" />
+                X Group Chat
               </a>
             </div>
           </div>
