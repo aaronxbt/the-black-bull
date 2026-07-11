@@ -126,10 +126,10 @@ export default function App() {
             <div>
               <h3 className="text-lg font-display font-extrabold text-white uppercase tracking-tight flex items-center gap-2">
                 <Flame className="w-5 h-5 text-amber-500 animate-pulse" />
-                Join the Charge
+                Join the Community 
               </h3>
               <p className="text-xs text-zinc-400 mt-1 max-w-md">
-                Follow and join the True $ANSEM Believers Community Stay locked in with real-time updates and the dedicated $ANSEM community.
+                Follow and join the True $ANSEM Believers Community Stay locked in with real-time updates.
               </p>
             </div>
 
