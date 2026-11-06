@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, RefreshCw, Copy, Check, Flame, Star, LineChart } from 'lucide-react';
+import { TrendingUp, TrendingDown, RefreshCw, Copy, Check, Flame, Star, LineChart, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { fetchAnsemTokenData, TokenData } from '../utils/tokenApi';
 
@@ -22,10 +22,10 @@ export default function LivePriceWidget() {
     if (!isSilent) setLoading(true);
     else setRefreshing(true);
     
-    setError(null);
     try {
       const result = await fetchAnsemTokenData();
       setData(result);
+      setError(null);
       
       // Update price history for sparkline
       setPriceHistory((prev) => {
@@ -36,30 +36,22 @@ export default function LivePriceWidget() {
         }
         return next;
       });
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setError('Failed to fetch real-time token metrics.');
+      setError(err instanceof Error ? err.message : 'Market data is currently unavailable.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   };
 
-  // Setup initial load and automatic polling every 10 seconds
+  // Show only prices received from the market-data endpoint.
   useEffect(() => {
-    // Generate initial dummy history so sparkline renders beautifully on first load
-    const initialPrice = 0.00284;
-    const dummyHistory = Array.from({ length: 10 }, (_, i) => {
-      const variation = (Math.sin(i * 0.8) + (Math.random() - 0.5) * 0.4) * 0.0001;
-      return initialPrice + variation;
-    });
-    setPriceHistory(dummyHistory);
-
     loadTokenData();
 
     const interval = setInterval(() => {
       loadTokenData(true);
-    }, 10000); // 10 seconds refresh rate
+    }, 30000);
 
     return () => clearInterval(interval);
   }, []);
@@ -149,7 +141,7 @@ export default function LivePriceWidget() {
     );
   };
 
-  const isPositive = data ? data.change24h >= 0 : true;
+  const isPositive = data?.change24h == null || data.change24h >= 0;
 
   return (
     <div className="w-full" id="live-price-widget">
@@ -170,10 +162,10 @@ export default function LivePriceWidget() {
               </div>
               <div>
                 <h2 className="text-xl font-display font-extrabold text-white uppercase tracking-tight flex items-center gap-1.5">
-                  $ANSEM Real-Time
+                  $ANSEM Market Snapshot
                 </h2>
                 <p className="text-[10px] font-mono text-zinc-500 tracking-wider">
-                  SOLANA TRENCH TICKER • AUTOMATIC REFRESH
+                  THIRD-PARTY DATA • 30-SECOND REFRESH
                 </p>
               </div>
             </div>
@@ -192,7 +184,7 @@ export default function LivePriceWidget() {
             {loading ? (
               <div className="py-8 flex flex-col items-center justify-center space-y-3">
                 <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-mono text-zinc-500">Retrieving Birdeye stream...</span>
+                <span className="text-xs font-mono text-zinc-500">Loading public market data…</span>
               </div>
             ) : error ? (
               <div className="py-6 text-center">
@@ -220,12 +212,12 @@ export default function LivePriceWidget() {
                     <span className="text-4xl md:text-5xl font-display font-black text-white tracking-tight">
                       {formatPrice(data.price)}
                     </span>
-                    <div className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-bold ${
+                    {data.change24h !== null && <div className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-bold ${
                       isPositive ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-red-500/10 text-red-400 border border-red-500/20'
                     }`}>
                       {isPositive ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
                       <span>{isPositive ? '+' : ''}{data.change24h.toFixed(2)}%</span>
-                    </div>
+                    </div>}
                   </div>
                 </div>
 
@@ -234,10 +226,10 @@ export default function LivePriceWidget() {
                   <div className="flex items-center justify-between mb-3 text-[10px] font-mono text-zinc-500">
                     <span className="flex items-center gap-1">
                       <LineChart className="w-3 h-3 text-amber-500" />
-                      Conviction Trend
+                      Observed price history
                     </span>
                     <span className="text-[9px] text-zinc-600 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-900">
-                      10s polling
+                      30s refresh
                     </span>
                   </div>
                   <div className="h-14 flex items-end justify-center pt-2">
@@ -252,10 +244,10 @@ export default function LivePriceWidget() {
                       Market Cap (USD)
                     </p>
                     <p className="text-xl font-display font-black text-white mt-1">
-                      {formatLargeNumber(data.marketCap)}
+                      {data.marketCap === null ? '—' : formatLargeNumber(data.marketCap)}
                     </p>
                     <p className="text-[9px] font-mono text-zinc-600 mt-1">
-                      Based on circulating supply
+                      Reported by data provider
                     </p>
                   </div>
 
@@ -264,10 +256,10 @@ export default function LivePriceWidget() {
                       24h Vol (USD)
                     </p>
                     <p className="text-xl font-display font-black text-amber-400 mt-1">
-                      {formatLargeNumber(data.volume24h)}
+                      {data.volume24h === null ? '—' : formatLargeNumber(data.volume24h)}
                     </p>
                     <p className="text-[9px] font-mono text-zinc-600 mt-1">
-                      Trench volume
+                      Reported 24h volume
                     </p>
                   </div>
                 </div>
@@ -279,8 +271,8 @@ export default function LivePriceWidget() {
         {/* Contract & Connection Details */}
         <div className="mt-6 pt-4 border-t border-zinc-900 space-y-3 relative z-10">
           <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
-            <span className="text-zinc-500">Pair:</span>
-            <span>ANSEM / SOL</span>
+            <span className="text-zinc-500">Ticker:</span>
+            <span>$ANSEM</span>
           </div>
 
           <div className="flex items-center justify-between bg-zinc-900/40 rounded-xl px-3 py-2 border border-zinc-850 text-xs font-mono">
@@ -304,13 +296,14 @@ export default function LivePriceWidget() {
             className="w-full py-2 bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 hover:text-blue-300 border border-blue-500/30 hover:border-blue-500/50 rounded-xl text-[11px] font-mono font-bold flex items-center justify-center gap-2 transition-all mt-2"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-            Verify Token & Market Data on Solscan ↗
+            <ExternalLink className="w-3.5 h-3.5" />
+            Verify token on Solscan
           </a>
 
           {data && (
             <div className="flex items-center gap-1.5 font-mono text-[9px] text-emerald-500 uppercase tracking-widest">
               <Star className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
-              <span>{data.isSimulated ? 'Local price simulation online' : 'Connected to live Birdeye stream'}</span>
+              <span>{data.stale ? 'Showing previously fetched data' : `Data source: ${data.source}`}</span>
             </div>
           )}
         </div>

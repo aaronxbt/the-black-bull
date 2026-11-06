@@ -1,6 +1,6 @@
 {
   "name": "The Black Bull",
-  "description": "The official $ANSEM memecoin community dashboard, balance checker, and endless runner mini-game.",
+  "description": "A $ANSEM community arcade with read-only public token data and an optional Solana balance lookup.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

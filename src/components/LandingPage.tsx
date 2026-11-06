@@ -1,71 +1,87 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React from 'react';
-import { ArrowRight, Flame } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, CirclePlay, Radio, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
+
+const TOKEN_ADDRESS = '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump';
 
 export default function LandingPage() {
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 pt-12 pb-4 relative z-10" id="landing-hero">
-      {/* Dynamic Glow background effects */}
-      <div className="absolute top-0 left-1/4 -translate-x-1/2 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 right-1/4 translate-x-1/2 w-96 h-96 bg-amber-500/3 rounded-full blur-3xl pointer-events-none" />
-
-      {/* Main Hero Container */}
-      <div className="text-center space-y-6 max-w-3xl mx-auto mb-6">
+    <section className="hero-shell" id="landing-hero">
+      <div className="hero-grid">
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-500 rounded-full text-xs font-mono font-bold uppercase tracking-wider select-none"
+          className="hero-copy"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55 }}
         >
-          <Flame className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
-          The Legend of $ANSEM
+          <div className="eyebrow">
+            <span className="eyebrow-dot" />
+            THE COMMUNITY ARCADE
+          </div>
+          <h1>
+            PLAY YOUR
+            <br />
+            <span>OWN GAME.</span>
+          </h1>
+          <p className="hero-description">
+            A home for the $ANSEM community. Take a quick run in the arcade,
+            explore public token data, and find the community—without connecting
+            a wallet.
+          </p>
+          <div className="hero-actions">
+            <a className="button-primary" href="#minigame-container">
+              <CirclePlay size={18} />
+              Play the arcade
+            </a>
+            <a className="button-secondary" href="#market-watch">
+              Explore token data
+              <ArrowDown size={16} />
+            </a>
+          </div>
+          <div className="hero-safety">
+            <Shield size={16} />
+            <span>Read-only tools. No wallet connection or transaction signing.</span>
+          </div>
         </motion.div>
 
-        <motion.h1
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="text-4xl sm:text-6xl md:text-7xl font-display font-black tracking-tight text-white leading-none uppercase"
-        >
-          The Black <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-500">Bull</span>
-        </motion.h1>
-
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="text-sm sm:text-base md:text-lg text-zinc-400 max-w-xl mx-auto leading-relaxed"
-        >
-          No cowards, no retreat. The ultimate crypto warrior arcade and community hub, charging through FUD, saving the trenches, and building pure conviction with @blknoiz06.
-        </motion.p>
-
-        {/* Action button triggers a scroll to game or checker */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="flex flex-wrap items-center justify-center gap-3 pt-3"
+          className="hero-art"
+          initial={{ opacity: 0, scale: 0.96, rotate: 2 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ duration: 0.65, delay: 0.12 }}
+          aria-label="Illustrated Black Bull arcade emblem"
+          role="img"
         >
-          <a
-            href="#minigame-container"
-            className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-black font-extrabold rounded-xl text-sm flex items-center gap-2 transition-all shadow-[0_4px_20px_rgba(245,158,11,0.2)]"
-          >
-            Enter Arcade
-            <ArrowRight className="w-4 h-4" />
-          </a>
-          <a
-            href="#wallet-checker"
-            className="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-800 font-bold rounded-xl text-sm transition-all"
-          >
-            Check $ANSEM Balance
-          </a>
+          <div className="hero-art-ring hero-art-ring-outer" />
+          <div className="hero-art-ring hero-art-ring-inner" />
+          <div className="hero-art-label">BULL RUN / 001</div>
+          <div className="bull-mark" aria-hidden="true">
+            <span className="bull-horn bull-horn-left" />
+            <span className="bull-horn bull-horn-right" />
+            <span className="bull-head">
+              <span className="bull-eye bull-eye-left" />
+              <span className="bull-eye bull-eye-right" />
+              <span className="bull-muzzle" />
+            </span>
+          </div>
+          <div className="hero-art-caption">
+            <span><Radio size={13} /> COMMUNITY BUILT</span>
+            <span>ANSEM <ArrowUpRight size={13} /></span>
+          </div>
+          <span className="hero-art-star hero-art-star-one">✳</span>
+          <span className="hero-art-star hero-art-star-two">✳</span>
         </motion.div>
       </div>
-    </div>
+
+      <div className="hero-bottom">
+        <span>BUILT FOR PLAY. OPEN TO EVERYONE.</span>
+        <a
+          href={`https://solscan.io/token/${TOKEN_ADDRESS}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          VIEW TOKEN ON SOLSCAN <ArrowUpRight size={13} />
+        </a>
+      </div>
+    </section>
   );
 }

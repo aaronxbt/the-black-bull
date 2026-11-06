@@ -1,34 +1,31 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+"use client";
 
-import React, { useState, useEffect } from 'react';
+import { ArrowUpRight, MessageCircle, Twitter } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import LandingPage from './components/LandingPage';
 import MiniGame from './components/MiniGame';
-import WalletChecker from './components/WalletChecker';
 import StatsSection from './components/StatsSection';
-import { Flame, Star, Compass, ShieldCheck, Twitter, MessageCircle } from 'lucide-react';
-import { motion } from 'motion/react';
+import WalletChecker from './components/WalletChecker';
 import { ArcadeGameResult } from './types';
 
 export default function App() {
-  const [allTimeHigh, setAllTimeHigh] = useState<number>(0);
+  const [allTimeHigh, setAllTimeHigh] = useState(0);
   const [arcadeHistory, setArcadeHistory] = useState<ArcadeGameResult[]>([]);
 
-  // Load High Score and History on mount
   useEffect(() => {
     const savedHighScore = localStorage.getItem('theblackbull_highscore');
     if (savedHighScore) {
-      setAllTimeHigh(parseInt(savedHighScore, 10));
+      const parsedScore = Number.parseInt(savedHighScore, 10);
+      if (Number.isFinite(parsedScore) && parsedScore >= 0) setAllTimeHigh(parsedScore);
     }
 
     const savedHistory = localStorage.getItem('theblackbull_history');
     if (savedHistory) {
       try {
-        setArcadeHistory(JSON.parse(savedHistory));
-      } catch (e) {
-        console.error('Failed to parse history data', e);
+        const parsedHistory: unknown = JSON.parse(savedHistory);
+        if (Array.isArray(parsedHistory)) setArcadeHistory(parsedHistory.slice(0, 100));
+      } catch (error) {
+        console.error('Failed to parse arcade history', error);
       }
     }
   }, []);
@@ -43,8 +40,8 @@ export default function App() {
       timestamp: Date.now(),
     };
 
-    setArcadeHistory((prev) => {
-      const updated = [newRecord, ...prev].slice(0, 100); // keep up to 100 entries
+    setArcadeHistory((previous) => {
+      const updated = [newRecord, ...previous].slice(0, 100);
       localStorage.setItem('theblackbull_history', JSON.stringify(updated));
       return updated;
     });
@@ -56,139 +53,104 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-zinc-100 font-sans selection:bg-amber-500 selection:text-black overflow-x-hidden pb-16">
-      {/* Visual background atmospheric lights */}
-      <div className="fixed top-0 left-0 right-0 h-[400px] bg-gradient-to-b from-amber-500/5 to-transparent pointer-events-none z-0" />
+    <div className="min-h-screen overflow-x-hidden bg-[#10110f] pb-12 font-sans text-[#f5f2e9]">
+      <header className="sticky top-0 z-50 border-b border-[#2a2b25] bg-[#10110f]/90 px-5 py-4 backdrop-blur-xl md:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between">
+          <a href="#landing-hero" className="flex items-center gap-3 no-underline" aria-label="The Black Bull home">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#d6ff4f] font-display text-sm font-black text-[#10110f]">
+              BB
+            </span>
+            <span>
+              <span className="block font-display text-sm font-black tracking-tight text-white">THE BLACK BULL</span>
+              <span className="block font-mono text-[9px] font-bold tracking-[0.2em] text-[#d6ff4f]">$ANSEM COMMUNITY</span>
+            </span>
+          </a>
 
-      {/* Navigation Header */}
-      <header className="sticky top-0 z-50 bg-black/80 backdrop-blur-md border-b border-zinc-900 px-4 md:px-8 py-4">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center font-display font-extrabold text-black text-sm select-none shadow-[0_0_15px_rgba(245,158,11,0.2)]">
-              🐃
-            </div>
-            <div>
-              <span className="font-display font-black text-white text-base tracking-tight block leading-none">
-                THE BLACK BULL
-              </span>
-              <span className="text-[10px] font-mono text-amber-500 font-bold uppercase tracking-widest block mt-0.5">
-                $ANSEM HUB
-              </span>
-            </div>
-          </div>
+          <nav aria-label="Main navigation" className="hidden items-center gap-7 sm:flex">
+            <a className="text-xs font-bold text-[#aaa99f] transition hover:text-[#d6ff4f]" href="#minigame-container">ARCADE</a>
+            <a className="text-xs font-bold text-[#aaa99f] transition hover:text-[#d6ff4f]" href="#market-watch">TOKEN DATA</a>
+            <a className="text-xs font-bold text-[#aaa99f] transition hover:text-[#d6ff4f]" href="#wallet-checker">BALANCE LOOKUP</a>
+          </nav>
 
-          <div className="flex items-center gap-4">
-            <a
-              href="#minigame-container"
-              className="text-xs font-mono font-bold text-zinc-400 hover:text-white transition-colors"
-            >
-              ARCADE
-            </a>
-            <a
-              href="#stats-section"
-              className="text-xs font-mono font-bold text-zinc-400 hover:text-white transition-colors"
-            >
-              STATS
-            </a>
-            <a
-              href="#wallet-checker"
-              className="text-xs font-mono font-bold text-zinc-400 hover:text-white transition-colors"
-            >
-              CHECKER
-            </a>
-          </div>
+          <a
+            href="#wallet-checker"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#393a32] px-3 py-2 text-xs font-bold text-white transition hover:border-[#d6ff4f] hover:text-[#d6ff4f] sm:hidden"
+          >
+            Balance lookup
+          </a>
+          <a
+            href="https://x.com/blknoiz06"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-2 rounded-lg border border-[#393a32] px-3 py-2 text-xs font-bold text-white transition hover:border-[#d6ff4f] hover:text-[#d6ff4f] sm:inline-flex"
+          >
+            Community <ArrowUpRight size={14} />
+          </a>
         </div>
       </header>
 
-      {/* Page Content layout */}
-      <main className="relative z-10">
-        {/* Landing/Hero Section */}
+      <main>
         <LandingPage />
 
-        {/* Arcade mini-game section */}
-        <div className="py-8 bg-zinc-950/40 border-y border-zinc-900/60 my-8">
-          <MiniGame onGameOver={handleGameOver} />
-        </div>
-
-        {/* Live Market, personal history & Community Stats */}
-        <div className="py-8">
-          <StatsSection arcadeHistory={arcadeHistory} allTimeHigh={allTimeHigh} />
-        </div>
-
-        {/* Wallet Checker Section */}
-        <div className="py-8 border-t border-zinc-900/60 max-w-2xl mx-auto px-4">
-          <WalletChecker />
-        </div>
-
-        {/* Community Social Join Section (moved down, separated from main components) */}
-        <div className="max-w-4xl mx-auto px-4 py-12">
-          <div className="bg-zinc-950/40 border border-zinc-900 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-[0_10px_30px_rgba(0,0,0,0.5)]">
+        <section className="mx-auto max-w-7xl px-4 py-8 md:px-10" aria-labelledby="arcade-title">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h3 className="text-lg font-display font-extrabold text-white uppercase tracking-tight flex items-center gap-2">
-                <Flame className="w-5 h-5 text-amber-500 animate-pulse" />
-                Join the Community 
-              </h3>
-              <p className="text-xs text-zinc-400 mt-1 max-w-md">
-                Follow and join the True $ANSEM Believers Community Stay locked in with real-time updates.
+              <p className="mb-2 font-mono text-[10px] font-bold tracking-[0.2em] text-[#d6ff4f]">01 / TAKE A RUN</p>
+              <h2 id="arcade-title" className="font-display text-2xl font-black text-white md:text-3xl">The Black Bull Arcade</h2>
+            </div>
+            <p className="max-w-md text-xs leading-relaxed text-[#8d8e82]">
+              Just a browser game. Scores and collectibles are local arcade play only—not tokens, rewards, or financial assets.
+            </p>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-[#30312b] bg-[#171815]">
+            <MiniGame onGameOver={handleGameOver} />
+          </div>
+        </section>
+
+        <section id="market-watch" className="border-y border-[#252620] bg-[#141511]">
+          <StatsSection arcadeHistory={arcadeHistory} allTimeHigh={allTimeHigh} />
+        </section>
+
+        <section id="wallet-checker" className="mx-auto max-w-7xl px-4 py-14 md:px-10">
+          <div className="mb-6 max-w-2xl">
+            <p className="mb-2 font-mono text-[10px] font-bold tracking-[0.2em] text-[#d6ff4f]">03 / PUBLIC CHAIN DATA</p>
+            <h2 className="font-display text-2xl font-black text-white md:text-3xl">Look up a balance</h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#aaa99f]">
+              Enter a public Solana address for a read-only lookup. The address is sent to this site and a public RPC provider; never enter a seed phrase or private key.
+            </p>
+          </div>
+          <div className="max-w-3xl">
+            <WalletChecker />
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-7xl px-4 pb-14 md:px-10">
+          <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[#34352d] bg-[#191a16] p-6 md:flex-row md:items-center md:p-8">
+            <div>
+              <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#d6ff4f]">FIND YOUR PEOPLE</p>
+              <h2 className="mt-2 font-display text-xl font-black text-white">The community is the point.</h2>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-[#aaa99f]">
+                Follow the conversation and make your own decisions. Community links lead to third-party services.
               </p>
             </div>
-
-            <div className="flex items-center gap-3 w-full md:w-auto">
-              <a
-                href="https://x.com/blknoiz06"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 md:flex-none text-center p-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-amber-500 rounded-xl border border-zinc-800 transition-colors flex items-center justify-center gap-2 text-xs font-mono font-bold"
-              >
-                <Twitter className="w-4 h-4" />
-                Ansem
+            <div className="flex flex-wrap gap-3">
+              <a className="inline-flex items-center gap-2 rounded-lg border border-[#393a32] px-4 py-3 text-xs font-bold text-white transition hover:border-[#d6ff4f] hover:text-[#d6ff4f]" href="https://x.com/blknoiz06" target="_blank" rel="noopener noreferrer">
+                <Twitter size={16} /> X / Ansem <ArrowUpRight size={13} />
               </a>
-              <a
-                href="https://t.me/blackbullsolana"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 md:flex-none text-center p-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-amber-500 rounded-xl border border-zinc-800 transition-colors flex items-center justify-center gap-2 text-xs font-mono font-bold"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Telegram
-              </a>
-              <a
-                href="https://x.com/i/chat/group_join/g2075623813824577888/0TYA18hRZR"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 md:flex-none text-center p-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-amber-500 rounded-xl border border-zinc-800 transition-colors flex items-center justify-center gap-2 text-xs font-mono font-bold"
-              >
-                <Twitter className="w-4 h-4" />
-                X Group Chat
+              <a className="inline-flex items-center gap-2 rounded-lg border border-[#393a32] px-4 py-3 text-xs font-bold text-white transition hover:border-[#d6ff4f] hover:text-[#d6ff4f]" href="https://t.me/blackbullsolana" target="_blank" rel="noopener noreferrer">
+                <MessageCircle size={16} /> Telegram <ArrowUpRight size={13} />
               </a>
             </div>
           </div>
-        </div>
+        </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-900 pt-8 px-4 text-center">
-        <div className="max-w-4xl mx-auto space-y-4">
-          <div className="flex items-center justify-center gap-1">
-            <Star className="w-4 h-4 text-amber-500" />
-            <span className="font-display font-bold text-white text-sm">THE BLACK BULL</span>
-          </div>
-          <p className="text-xs text-zinc-500 leading-relaxed max-w-md mx-auto">
-            This is a pure community hub built with conviction. No coward runs. Trade with vigilance. All graphic assets generated on-chain.
-          </p>
-          <div className="text-[10px] font-mono text-zinc-600 border-t border-zinc-950 pt-4">
-            Built for the Black Bull community by{' '}
-            <a 
-              href="https://x.com/xbt_warrior" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="text-amber-500 hover:underline"
-            >
-              xbt_warrior
-            </a>{' '}
-            $Ansem believer • 2026
-          </div>
-        </div>
+      <footer className="border-t border-[#2a2b25] px-5 py-8 text-center">
+        <p className="font-display text-sm font-black text-white">THE BLACK BULL <span className="text-[#d6ff4f]">/</span> $ANSEM</p>
+        <p className="mx-auto mt-3 max-w-3xl text-xs leading-relaxed text-[#8d8e82]">
+          Community and entertainment only. Token prices and on-chain data can be delayed or incomplete; crypto assets are volatile and may lose all value. Nothing here is financial advice. Verify token details independently before taking action.
+        </p>
+        <p className="mt-4 font-mono text-[10px] tracking-wide text-[#696b61]">ARCADE SCORES STAY IN THIS BROWSER · NO WALLET CONNECT · NO TRANSACTIONS</p>
       </footer>
     </div>
   );

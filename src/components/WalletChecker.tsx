@@ -1,12 +1,10 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, { useState } from 'react';
-import { Search, Wallet, ShieldCheck, Star, AlertCircle, Copy, Check } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { AlertCircle, Check, Copy, ExternalLink, Search, Shield, Wallet } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { motion } from 'motion/react';
 import { WalletCheckResult } from '../types';
+
+const TOKEN_ADDRESS = '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump';
+const SOLANA_ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 export default function WalletChecker() {
   const [address, setAddress] = useState('');
@@ -15,17 +13,12 @@ export default function WalletChecker() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const handleCheck = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!address.trim()) {
-      setError('Please enter a valid Solana address');
-      return;
-    }
-
-    // Basic Solana address format check (32-44 chars base58-like)
-    const cleanAddress = address.trim();
-    if (cleanAddress.length < 32 || cleanAddress.length > 44) {
-      setError('Invalid Solana address format. Must be between 32 and 44 characters.');
+  const handleCheck = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const publicAddress = address.trim();
+    if (!SOLANA_ADDRESS_PATTERN.test(publicAddress)) {
+      setError('Enter a valid Solana public address (32–44 Base58 characters).');
+      setResult(null);
       return;
     }
 
@@ -36,227 +29,138 @@ export default function WalletChecker() {
     try {
       const response = await fetch('/api/check-balance', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ address: cleanAddress }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: publicAddress }),
       });
-
-      if (!response.ok) {
-        throw new Error('Server returned an error querying wallet balance');
+      const data = await response.json() as WalletCheckResult & { error?: string };
+      if (!response.ok) throw new Error(data.error || 'Balance lookup failed.');
+      if (typeof data.balance !== 'number' || !Number.isFinite(data.balance)) {
+        throw new Error('The RPC provider returned an invalid balance.');
       }
-
-      const data = await response.json();
       setResult(data);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || 'Failed to check balance. Please check your network and try again.');
+    } catch (requestError) {
+      console.error('Balance lookup failed.', requestError);
+      setError(requestError instanceof Error ? requestError.message : 'Balance lookup failed.');
     } finally {
       setLoading(false);
     }
   };
 
-  const copyAddress = () => {
-    if (result?.address) {
-      navigator.clipboard.writeText(result.address);
+  const copyAddress = async () => {
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(result.address);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch (copyError) {
+      console.error('Could not copy the public address.', copyError);
+      setError('Could not copy the address. Select and copy it manually.');
     }
-  };
-
-  const getTierDetails = (tier: string) => {
-    switch (tier) {
-      case 'Giga Bull':
-        return {
-          bg: 'bg-amber-500/10 border-amber-400 text-amber-400',
-          desc: 'Elite HODLer. Absolute conviction. @blknoiz06 salutes you!',
-          icon: '👑',
-        };
-      case 'Mega Bull':
-        return {
-          bg: 'bg-yellow-500/10 border-yellow-500 text-yellow-300',
-          desc: 'Hype supporter. Accumulating the trenches.',
-          icon: '🚀',
-        };
-      case 'Bull':
-        return {
-          bg: 'bg-orange-500/10 border-orange-600 text-orange-400',
-          desc: 'Active community fighter. Diamond hooves!',
-          icon: '🐃',
-        };
-      default:
-        return {
-          bg: 'bg-zinc-800/50 border-zinc-700 text-zinc-400',
-          desc: 'Paper hands or new recruit. Grab some $ANSEM and start charging!',
-          icon: '🍂',
-        };
-    }
-  };
-
-  const fillDemoAddress = () => {
-    setAddress('AnsemGigaBu11xxxxxxxxxxxxxxxxxxxxxxxxxxxx');
   };
 
   return (
-    <div className="w-full" id="wallet-checker">
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-zinc-950/90 border border-zinc-800 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden h-full flex flex-col justify-between"
-      >
-        {/* Glow effect */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex items-center gap-3 mb-4">
-          <div className="bg-amber-500/10 p-2 rounded-xl border border-amber-500/20">
-            <Wallet className="w-6 h-6 text-amber-500" />
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      className="relative overflow-hidden rounded-2xl border border-[#34352d] bg-[#191a16] p-5 shadow-xl md:p-7"
+    >
+      <div className="relative z-10">
+        <div className="mb-5 flex items-center gap-3">
+          <div className="rounded-xl border border-[#d6ff4f]/20 bg-[#d6ff4f]/10 p-2.5 text-[#d6ff4f]">
+            <Wallet size={21} />
           </div>
           <div>
-            <h2 className="text-xl font-display font-extrabold text-white">
-              Trench Wallet Checker
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Verify your $ANSEM balance & Bull Standing
-            </p>
+            <h3 className="font-display text-lg font-black text-white">ANSEM balance lookup</h3>
+            <p className="mt-1 text-xs text-[#8d8e82]">Public address only · no wallet connection</p>
           </div>
         </div>
 
-        <form onSubmit={handleCheck} className="space-y-4 relative z-10">
-          <div>
-            <label className="block text-[11px] font-mono text-zinc-500 uppercase tracking-widest font-bold mb-1.5">
-              Enter Solana Wallet Address
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="e.g. 78x6...Yv8p"
-                className="w-full bg-zinc-900 border border-zinc-800 focus:border-amber-500/50 focus:ring-1 focus:ring-amber-500/20 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 outline-none font-mono transition-all pr-12"
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-amber-500 hover:bg-amber-400 text-black rounded-lg transition-colors"
-              >
-                {loading ? (
-                  <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <Search className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-[11px] font-mono">
-            <a
-              href="https://solscan.io/token/9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump#holders"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[10px] text-zinc-400 hover:text-blue-400 flex items-center gap-1 transition-colors"
+        <form onSubmit={handleCheck} className="space-y-3">
+          <label htmlFor="solana-address" className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[#aaa99f]">
+            Solana public address
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="solana-address"
+              type="text"
+              value={address}
+              onChange={(event) => {
+                setAddress(event.target.value);
+                setError(null);
+                setResult(null);
+              }}
+              placeholder="Paste a public address"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-describedby="balance-privacy-note"
+              className="min-w-0 flex-1 rounded-lg border border-[#393a32] bg-[#10110f] px-4 py-3 font-mono text-sm text-white outline-none transition placeholder:text-[#64665d] focus:border-[#d6ff4f]"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#d6ff4f] px-5 py-3 text-sm font-black text-[#10110f] transition hover:bg-[#e2ff86] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <span>View Holders on Solscan ↗</span>
-            </a>
-            <span className="text-[10px] text-zinc-500">
-              Contract Address is verified
-            </span>
+              <Search size={16} />
+              {loading ? 'Checking…' : 'Check balance'}
+            </button>
           </div>
+          <p id="balance-privacy-note" className="text-xs leading-relaxed text-[#8d8e82]">
+            This public address is sent to this site and a Solana RPC provider to read token data. Never enter a seed phrase or private key.
+          </p>
         </form>
 
-        <AnimatePresence mode="wait">
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mt-4 p-3 bg-red-950/40 border border-red-900/50 text-red-400 rounded-xl text-xs flex items-start gap-2"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </motion.div>
-          )}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#30312b] pt-4 text-xs">
+          <a
+            href={`https://solscan.io/token/${TOKEN_ADDRESS}#holders`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[#d6ff4f] transition hover:text-white"
+          >
+            View token holders <ExternalLink size={13} />
+          </a>
+          <span className="font-mono text-[10px] text-[#77796d]">READ-ONLY · NO SIGNATURES</span>
+        </div>
 
-          {result && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mt-6 space-y-4 border-t border-zinc-800/60 pt-6"
-            >
-              {/* Address indicator */}
-              <div className="flex items-center justify-between bg-zinc-900/60 rounded-xl p-3 border border-zinc-850">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-green-500" />
-                  <span className="text-xs font-mono text-zinc-300 truncate max-w-[150px] md:max-w-[200px]">
-                    {result.address}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <a
-                    href={`https://solscan.io/account/${result.address}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[10px] font-mono text-blue-400 hover:text-blue-300 px-2 py-1 bg-blue-500/10 border border-blue-500/20 rounded hover:bg-blue-500/20 transition-all"
-                    title="Verify Account Balance on Solscan"
-                  >
-                    Solscan ↗
-                  </a>
-                  <button
-                    onClick={copyAddress}
-                    className="text-zinc-500 hover:text-white p-1 transition-colors"
-                    title="Copy address"
-                  >
-                    {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
+        {error && (
+          <div role="alert" className="mt-4 flex items-start gap-2 rounded-lg border border-red-900/60 bg-red-950/30 p-3 text-sm text-red-300">
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {result && (
+          <div className="mt-5 space-y-4 rounded-xl border border-[#34352d] bg-[#10110f] p-4" aria-live="polite">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[#8d8e82]">$ANSEM balance</p>
+                <p className="mt-1 break-all font-display text-2xl font-black text-[#d6ff4f]">{result.formattedBalance}</p>
               </div>
-
-              {/* Balance & Badge */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-zinc-900/40 border border-zinc-850 p-5 rounded-xl text-center col-span-2">
-                  <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest font-bold">
-                    $ANSEM Balance
-                  </p>
-                  <p className="text-3xl font-display font-black text-amber-400 mt-1">
-                    {result.formattedBalance}
-                  </p>
-                </div>
-
-                {/* Tier Badge */}
-                <div className={`border p-4 rounded-xl text-center flex flex-col items-center justify-center col-span-2 ${getTierDetails(result.tier).bg}`}>
-                  <span className="text-2xl mb-1">{getTierDetails(result.tier).icon}</span>
-                  <p className="text-[10px] font-mono uppercase tracking-widest font-bold">
-                    {result.tier}
-                  </p>
-                  <p className="text-[10px] opacity-70 mt-1">
-                    {result.balance > 0 ? 'Convinced Bull' : 'No Balance'}
-                  </p>
-                </div>
-              </div>
-
-              {/* RPC feedback / simulation note */}
-              <div className="p-3 bg-zinc-900/30 rounded-xl border border-zinc-800/40 text-[11px] text-zinc-400 flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5 font-mono text-[10px] text-amber-500/80 uppercase">
-                  <Star className="w-3 h-3 text-amber-500 animate-spin" />
-                  {result.heliusUsed 
-                    ? 'Verified via Helius RPC' 
-                    : result.onChainUsed 
-                      ? 'Verified via Public Solana RPC' 
-                      : 'Helius Sandbox active'}
-                </div>
-                <p>
-                  {getTierDetails(result.tier).desc}
-                </p>
-                {!result.onChainUsed && (
-                  <p className="text-[10px] text-zinc-500 italic border-t border-zinc-850 pt-1.5 mt-0.5">
-                    Demo Mode: Querying mainnet with mock fallback. Configure a Helius API key to unlock full production querying.
-                  </p>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
-    </div>
+              <Shield size={20} className="shrink-0 text-[#d6ff4f]" aria-label="Read-only lookup" />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#30312b] pt-3">
+              <a
+                href={`https://solscan.io/account/${result.address}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-[#aaa99f] hover:text-white"
+              >
+                Verify on Solscan <ExternalLink size={13} />
+              </a>
+              <button
+                type="button"
+                onClick={copyAddress}
+                className="inline-flex items-center gap-1.5 text-xs text-[#aaa99f] hover:text-white"
+              >
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+                {copied ? 'Copied' : 'Copy address'}
+              </button>
+            </div>
+            <p className="font-mono text-[10px] text-[#77796d]">Read from {result.provider}; results may be delayed.</p>
+          </div>
+        )}
+      </div>
+    </motion.div>
   );
 }

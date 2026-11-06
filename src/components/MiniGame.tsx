@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Volume2, VolumeX, Download, Trophy, Flame, Zap, Award } from 'lucide-react';
+import { Play, RotateCcw, Volume2, VolumeX, Download, Trophy, Flame, Zap, Award, Hand } from 'lucide-react';
 import { audio } from '../utils/audio';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -311,7 +311,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               width: 25,
               height: 25,
               type: collectType as 'coin' | 'meme',
-              label: collectType === 'coin' ? '$ANSEM' : 'WIF HAT',
+              label: collectType === 'coin' ? 'COIN' : 'WIF HAT',
               collected: false,
               pulseOffset: Math.random() * Math.PI * 2,
             });
@@ -411,7 +411,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
           // Draw Collectible
           ctx.save();
           if (col.type === 'coin') {
-            // Gold $ANSEM Coin
+            // Arcade collectible only; it has no on-chain value.
             ctx.fillStyle = '#fbbf24'; // amber-400
             ctx.beginPath();
             ctx.arc(col.x + col.width / 2, col.y + col.height / 2 + pulseY, col.width / 2, 0, Math.PI * 2);
@@ -1341,10 +1341,11 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
           Ansem Saving the Trenches
         </h2>
         <p className="text-sm text-gray-400 mt-2 max-w-lg mx-auto">
-          Help Ansem chase his fiery spirit-guide Black Bull, dodging bear rug pulls, smashing red candles, and stacking $ANSEM coins!
+          Run the course, dodge obstacles, and collect arcade coins. Collectibles are game-only and have no token value.
         </p>
-        <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/20 rounded-full text-[11px] font-mono text-amber-400 animate-pulse">
-          <span>📱 Rotate your phone horizontal for better game experience</span>
+        <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/20 rounded-full text-[11px] font-mono text-amber-400">
+          <Hand className="w-3.5 h-3.5" />
+          <span>Tap the game or use the jump button on your phone</span>
         </div>
       </div>
 
@@ -1399,34 +1400,42 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         </div>
 
         {/* Canvas & Overlay Stage */}
-        <div className="relative w-full aspect-[2/1] bg-black select-none">
+        <div className="relative w-full aspect-[2/1] min-h-[220px] bg-black select-none sm:min-h-0">
           <canvas
             ref={canvasRef}
             width={CANVAS_WIDTH}
             height={CANVAS_HEIGHT}
-            onClick={gameState === 'playing' ? jump : undefined}
-            className="w-full h-full block cursor-pointer"
+            onPointerDown={gameState === 'playing' ? (event) => {
+              event.preventDefault();
+              jump();
+            } : undefined}
+            className="w-full h-full block cursor-pointer touch-none"
+            aria-label="Black Bull arcade. Tap or click to jump while playing."
           />
 
           {/* Idle screen overlay */}
           {gameState === 'idle' && (
-            <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/85 p-3 text-center backdrop-blur-sm sm:p-6">
               <motion.div
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="max-w-md space-y-5"
+                className="w-full max-w-md space-y-3 sm:space-y-5"
               >
-                <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                <h3 className="font-display text-xl font-black text-white sm:text-2xl">READY TO RUN?</h3>
+                <p className="font-mono text-[10px] text-zinc-300 sm:text-xs">
+                  Tap or click to jump. Tap again in the air for a double jump.
+                </p>
+                <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
                   <input
                     type="text"
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value.substring(0, 16))}
                     placeholder="Enter Bull Tag"
-                    className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white text-center font-mono outline-none focus:border-amber-500/50"
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-center font-mono text-sm text-white outline-none focus:border-amber-500/50 sm:w-auto"
                   />
                   <button
                     onClick={startGame}
-                    className="bg-amber-500 hover:bg-amber-400 text-black px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-[0_4px_15px_rgba(245,158,11,0.25)]"
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-2.5 text-sm font-black text-black shadow-[0_4px_15px_rgba(245,158,11,0.25)] transition-all hover:bg-amber-400 sm:w-auto"
                   >
                     <Play className="w-4 h-4 fill-black" />
                     CHARGE NOW
@@ -1438,38 +1447,56 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
 
           {/* Game Over screen overlay */}
           {gameState === 'gameover' && (
-            <div className="absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-6 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 p-3 text-center sm:p-6">
               <motion.div
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="max-w-md space-y-6"
+                className="max-w-md space-y-3 sm:space-y-5"
+                role="status"
+                aria-live="polite"
               >
-                <div>
-                  <h2 className="text-2xl font-display font-black text-red-500 leading-snug">
-                    you crashed, ansem and Black Bull Survived, keep trying
+                <div className="space-y-1.5">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 sm:text-xs">
+                    RUN COMPLETE
+                  </p>
+                  <h2 className="text-[clamp(1.7rem,6vw,3.25rem)] font-display font-black uppercase leading-[0.95] tracking-tight text-white">
+                    You crashed.
                   </h2>
+                  <p className="text-sm font-semibold leading-relaxed text-amber-300 sm:text-lg">
+                    Ansem and Black Bull survived. Keep trying.
+                  </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
-                  <input
-                    type="text"
-                    value={playerName}
-                    onChange={(e) => setPlayerName(e.target.value.substring(0, 16))}
-                    placeholder="Enter Bull Tag"
-                    className="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white text-center font-mono outline-none focus:border-amber-500/50"
-                  />
                   <button
                     onClick={startGame}
-                    className="bg-amber-500 hover:bg-amber-400 text-black px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-[0_4px_15px_rgba(245,158,11,0.25)]"
+                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-7 py-3 text-sm font-black text-black shadow-[0_4px_20px_rgba(245,158,11,0.3)] transition hover:scale-[1.02] hover:bg-amber-400 sm:w-auto"
                   >
                     <Play className="w-4 h-4 fill-black" />
-                    CHARGE NOW
+                    RUN IT BACK
                   </button>
                 </div>
               </motion.div>
             </div>
           )}
         </div>
+        {gameState === 'playing' && (
+          <div className="border-t border-zinc-800 bg-zinc-900/80 p-3 sm:hidden">
+            <button
+              type="button"
+              onPointerDown={(event) => {
+                event.preventDefault();
+                jump();
+              }}
+              className="flex min-h-14 w-full touch-manipulation items-center justify-center gap-2 rounded-xl bg-amber-500 text-base font-black text-black active:scale-[0.98] active:bg-amber-400"
+              aria-label="Jump"
+            >
+              <Hand className="h-5 w-5" />
+              TAP TO JUMP
+            </button>
+            <p className="mt-2 text-center font-mono text-[10px] text-zinc-500">Tap again in the air to double jump</p>
+          </div>
+        )}
       </div>
     </div>
   );

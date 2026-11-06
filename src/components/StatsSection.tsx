@@ -3,27 +3,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { 
-  TrendingUp, 
-  Users, 
-  Flame, 
-  Award, 
-  ShieldAlert, 
+  Flame,
   Trophy, 
   History, 
   Share2, 
   Download, 
   Calendar, 
-  ChevronRight, 
-  CheckCircle2, 
-  Zap,
-  Sword,
-  LineChart
+  CheckCircle2,
+  Sword
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArcadeGameResult } from '../types';
-import { fetchAnsemTokenData } from '../utils/tokenApi';
 import LivePriceWidget from './LivePriceWidget';
 
 interface StatsSectionProps {
@@ -32,97 +24,6 @@ interface StatsSectionProps {
 }
 
 export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectionProps) {
-  const [stats, setStats] = useState({
-    price: 0.00284,
-    marketCap: 2840000,
-    volume24h: 148000,
-    holders: 108000,
-    trenchSaves: 1420,
-    change24h: 12.45,
-    isSimulated: true
-  });
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [priceHistory, setPriceHistory] = useState<number[]>([]);
-  const [isWiggling, setIsWiggling] = useState<string | null>(null);
-
-  const loadTokenData = async (isSilent = false) => {
-    if (!isSilent) setLoading(true);
-    try {
-      const data = await fetchAnsemTokenData();
-      setStats((prev) => ({
-        ...prev,
-        price: data.price,
-        marketCap: data.marketCap,
-        volume24h: data.volume24h,
-        holders: data.holders || prev.holders,
-        change24h: data.change24h,
-        isSimulated: data.isSimulated
-      }));
-      setPriceHistory((prev) => {
-        const next = [...prev, data.price];
-        if (next.length > 15) next.shift();
-        return next;
-      });
-      setIsWiggling('price');
-      setTimeout(() => setIsWiggling(null), 1000);
-    } catch (err) {
-      console.error('Failed to load token data in StatsSection', err);
-      setError('Live connection lost');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    // Fill initial mock history so sparkline shows on mount
-    const initialPrice = 0.00284;
-    const dummyHistory = Array.from({ length: 10 }, (_, i) => {
-      const variation = (Math.sin(i * 0.8) + (Math.random() - 0.5) * 0.4) * 0.0001;
-      return initialPrice + variation;
-    });
-    setPriceHistory(dummyHistory);
-
-    loadTokenData();
-
-    // Poll every 10 seconds for real price updates
-    const priceInterval = setInterval(() => {
-      loadTokenData(true);
-    }, 10000);
-
-    // Minor simulated changes to holders and trenchSaves for live feel
-    const simulationInterval = setInterval(() => {
-      setStats((prev) => {
-        const randomKey = Math.random() > 0.5 ? 'holders' : 'trenchSaves';
-        const next = { ...prev };
-        if (randomKey === 'holders') {
-          next.holders += Math.random() > 0.3 ? 1 : 0;
-        } else {
-          next.trenchSaves += Math.random() > 0.85 ? 1 : 0;
-        }
-        setIsWiggling(randomKey);
-        setTimeout(() => setIsWiggling(null), 1000);
-        return next;
-      });
-    }, 5000);
-
-    return () => {
-      clearInterval(priceInterval);
-      clearInterval(simulationInterval);
-    };
-  }, []);
-
-  const formatCurrency = (val: number) => {
-    if (val >= 1000000) return `$${(val / 1000000).toFixed(2)}M`;
-    if (val >= 1000) return `$${(val / 1000).toFixed(1)}k`;
-    return `$${val}`;
-  };
-
-  const formatNumber = (val: number) => {
-    return new Intl.NumberFormat().format(val);
-  };
-
   const formatDate = (timestamp: number) => {
     return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
@@ -181,7 +82,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
     // Support text
     ctx.fillStyle = '#a1a1aa';
     ctx.font = 'bold 20px "JetBrains Mono", monospace';
-    ctx.fillText('COMMUNITY SCORECARD | @blknoiz06 $ANSEM', 60, 185);
+    ctx.fillText('COMMUNITY SCORECARD | BLACK BULL ARCADE', 60, 185);
 
     // --- Stats Rows ---
     // Player Name
@@ -203,10 +104,10 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
     // Coins and Level
     ctx.fillStyle = '#71717a';
     ctx.font = 'bold 18px "JetBrains Mono", monospace';
-    ctx.fillText('COINS GRABBED:', 60, 500);
+    ctx.fillText('ARCADE COINS:', 60, 500);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 28px "Space Grotesk", sans-serif';
-    ctx.fillText(`${result.coins} $ANSEM`, 60, 540);
+    ctx.fillText(`${result.coins} COINS`, 60, 540);
 
     // Max Level
     ctx.fillStyle = '#71717a';
@@ -314,7 +215,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
   };
 
   const handleTwitterShare = (result: ArcadeGameResult) => {
-    const text = `Just saved the trenches on The Black Bull Arcade! Score: ${result.score.toLocaleString()} points | Level: ${result.level} 🐃🔥\n\nNo retreat, no coward runs. Join the $ANSEM charges @blknoiz06!`;
+    const text = `I played The Black Bull Arcade! Score: ${result.score.toLocaleString()} points | Level: ${result.level}\n\nArcade scores and coins are for fun only—not tokens or rewards.`;
     const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
     window.open(shareUrl, '_blank');
   };
@@ -327,108 +228,14 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
           whileInView={{ opacity: 1 }}
           className="text-xs uppercase tracking-widest text-amber-500 font-mono font-bold mb-2 flex items-center justify-center gap-1.5"
         >
-          <Flame className="w-4 h-4 text-amber-500 animate-pulse" />
-          ON-CHAIN METRICS & LEADERBOARD
+          02 / PUBLIC MARKET DATA + LOCAL ARCADE RECORDS
         </motion.h3>
         <h2 className="text-3xl md:text-4xl font-display font-black text-white tracking-tight uppercase">
-          Live Stats & Standings
+          Market watch & your runs
         </h2>
         <p className="text-sm text-zinc-400 mt-2 max-w-md mx-auto leading-relaxed">
-          Powering the trenches with pure conviction. Watch the bull chart charge and track your arcade milestones.
+          Market information is third-party and may be delayed. Arcade records are stored only in this browser.
         </p>
-      </div>
-
-      {/* Grid of Token Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {/* Market Cap */}
-        <motion.div
-          whileHover={{ y: -4 }}
-          className={`relative overflow-hidden bg-zinc-950/80 border ${
-            isWiggling === 'price' ? 'border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.15)]' : 'border-zinc-900/60'
-          } rounded-2xl p-5 transition-all duration-300`}
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-20">
-            <TrendingUp className="w-12 h-12 text-amber-500" />
-          </div>
-          <p className="text-xs font-mono text-zinc-500 font-bold uppercase tracking-wider">Market Cap</p>
-          <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-            <span className="text-2xl md:text-3xl font-display font-black text-white">
-              {formatCurrency(stats.marketCap)}
-            </span>
-            <span className={`text-xs font-mono font-bold ${stats.change24h >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-              {stats.change24h >= 0 ? '+' : ''}{stats.change24h.toFixed(2)}%
-            </span>
-          </div>
-          <div className="mt-3 flex items-center gap-1.5">
-            <div className={`w-1.5 h-1.5 rounded-full animate-ping ${stats.change24h >= 0 ? 'bg-green-500' : 'bg-red-500'}`} />
-            <span className="text-[10px] font-mono text-zinc-400">Live Solscan Feed</span>
-          </div>
-        </motion.div>
-
-        {/* Token Price */}
-        <motion.div
-          whileHover={{ y: -4 }}
-          className={`relative overflow-hidden bg-zinc-950/80 border ${
-            isWiggling === 'price' ? 'border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.15)]' : 'border-zinc-900/60'
-          } rounded-2xl p-5 transition-all duration-300`}
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-20">
-            <Award className="w-12 h-12 text-amber-500" />
-          </div>
-          <p className="text-xs font-mono text-zinc-500 font-bold uppercase tracking-wider">ANSEM Price</p>
-          <div className="mt-2">
-            <span className={`text-xl md:text-2xl font-display font-black block leading-none ${stats.change24h >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              {stats.price < 0.01 ? `$${stats.price.toFixed(6)}` : `$${stats.price.toFixed(4)}`}
-            </span>
-          </div>
-          <p className="text-[10px] font-mono text-zinc-400 mt-3 flex items-center gap-1">
-            <span>Pair: ANSEM / SOL</span>
-            {stats.isSimulated && <span className="text-[8px] text-zinc-600 bg-zinc-900 px-1 rounded font-normal">SIM</span>}
-          </p>
-        </motion.div>
-
-        {/* Holders */}
-        <motion.div
-          whileHover={{ y: -4 }}
-          className={`relative overflow-hidden bg-zinc-950/80 border ${
-            isWiggling === 'holders' ? 'border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.15)]' : 'border-zinc-900/60'
-          } rounded-2xl p-5 transition-all duration-300`}
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-20">
-            <Users className="w-12 h-12 text-amber-500" />
-          </div>
-          <p className="text-xs font-mono text-zinc-500 font-bold uppercase tracking-wider">Convicted Holders</p>
-          <div className="mt-2">
-            <span className="text-2xl md:text-3xl font-display font-black text-white">
-              {formatNumber(stats.holders)}
-            </span>
-          </div>
-          <div className="mt-3 flex items-center gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-amber-500" />
-            <span className="text-[10px] font-mono text-zinc-400">Charging Bulls Growing</span>
-          </div>
-        </motion.div>
-
-        {/* Volume & Trench Saves */}
-        <motion.div
-          whileHover={{ y: -4 }}
-          className={`relative overflow-hidden bg-zinc-950/80 border ${
-            isWiggling === 'trenchSaves' ? 'border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.15)]' : 'border-zinc-900/60'
-          } rounded-2xl p-5 transition-all duration-300`}
-        >
-          <div className="absolute top-0 right-0 p-3 opacity-20">
-            <Flame className="w-12 h-12 text-amber-500" />
-          </div>
-          <p className="text-xs font-mono text-zinc-500 font-bold uppercase tracking-wider">Trenches Saved</p>
-          <div className="mt-2">
-            <span className="text-2xl md:text-3xl font-display font-black text-amber-400">
-              {formatNumber(stats.trenchSaves)}
-            </span>
-          </div>
-          <p className="text-[10px] font-mono text-zinc-400 mt-3">
-            Rugs smashed in God Bull Mode
-          </p>
-        </motion.div>
       </div>
 
       {/* Arcade Personal History & Achievement Row */}
@@ -528,7 +335,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
                   <Flame className="w-8 h-8 mx-auto opacity-20 text-zinc-500" />
                   <p className="text-xs font-mono">No arcade runs recorded yet.</p>
                   <p className="text-[10px] text-zinc-500 max-w-xs mx-auto">
-                    Jump into the Black Bull Arcade above, avoid rug pulls, collect $ANSEM coins and check back!
+                    Jump into the Black Bull Arcade above and collect virtual arcade coins.
                   </p>
                 </div>
               ) : (
@@ -604,22 +411,9 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
         </div>
       </div>
 
-      {/* Retro Ticker Tapes */}
-      <div className="mt-8 overflow-hidden bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 flex items-center">
-        <div className="flex shrink-0 items-center gap-2 text-xs font-mono font-bold text-amber-400 uppercase tracking-wider select-none pr-4 border-r border-amber-500/30">
-          <ShieldAlert className="w-4 h-4 text-amber-500" />
-          Trench Alert
-        </div>
-        <div className="relative w-full overflow-hidden h-5 flex items-center ml-4">
-          <div className="animate-[marquee_25s_linear_infinite] whitespace-nowrap text-[11px] font-mono text-zinc-300 flex gap-12">
-            <span>🐃 BLACK BULL IS CHARGING THE TRENCHES</span>
-            <span>🚀 RUG PULLS FUD SLURPED SUCCESSFULLY</span>
-            <span>💎 DIAMOND HANDS BULLS CONVICTION ATH</span>
-            <span>🔥 NO COWARD RUNNING - DOUBLE JUMP ACTIVATED</span>
-            <span>📈 $ANSEM TO THE MOON @blknoiz06</span>
-          </div>
-        </div>
-      </div>
+      <p className="mt-8 text-center font-mono text-[10px] leading-relaxed text-zinc-500">
+        Token information is for reference only. Verify market details with independent sources before making financial decisions.
+      </p>
     </div>
   );
 }

@@ -16,7 +16,6 @@ export interface WalletCheckResult {
   address: string;
   balance: number;
   formattedBalance: string;
-  tier: string;
-  heliusUsed: boolean;
-  onChainUsed?: boolean;
+  provider: string;
+  timestamp: number;
 }

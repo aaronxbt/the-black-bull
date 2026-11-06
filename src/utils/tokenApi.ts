@@ -1,42 +1,30 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 export interface TokenData {
   price: number;
-  change24h: number;
-  marketCap: number;
-  volume24h: number;
-  holders: number;
-  isSimulated: boolean;
+  change24h: number | null;
+  marketCap: number | null;
+  volume24h: number | null;
+  source: string;
+  stale?: boolean;
 }
 
 export async function fetchAnsemTokenData(): Promise<TokenData> {
-  try {
-    const res = await fetch("/api/token-overview");
-    if (res.ok) {
-      const data = await res.json();
-      return {
-        price: data.price,
-        change24h: data.change24h,
-        marketCap: data.marketCap,
-        volume24h: data.volume24h,
-        holders: data.holders || 108000,
-        isSimulated: !!data.isSimulated,
-      };
-    }
-  } catch (e) {
-    console.error("Local token-overview proxy fetch failed, using fallback:", e);
+  const response = await fetch('/api/token-overview');
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || 'Market data is currently unavailable.');
   }
 
-  // Final browser fallback if backend was unavailable
+  if (typeof data.price !== 'number' || !Number.isFinite(data.price) || data.price <= 0) {
+    throw new Error('Market data returned an invalid price.');
+  }
+
   return {
-    price: 0.00284,
-    change24h: 12.45,
-    marketCap: 2840000,
-    volume24h: 148000,
-    holders: 108000,
-    isSimulated: true,
+    price: data.price,
+    change24h: typeof data.change24h === 'number' && Number.isFinite(data.change24h) ? data.change24h : null,
+    marketCap: typeof data.marketCap === 'number' && Number.isFinite(data.marketCap) ? data.marketCap : null,
+    volume24h: typeof data.volume24h === 'number' && Number.isFinite(data.volume24h) ? data.volume24h : null,
+    source: typeof data.source === 'string' ? data.source : 'Unknown source',
+    stale: data.stale === true,
   };
 }
