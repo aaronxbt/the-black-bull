@@ -1,6 +1,0 @@
-{
-  "name": "The Black Bull",
-  "description": "A $ANSEM community arcade with read-only public token data and an optional Solana balance lookup.",
-  "requestFramePermissions": [],
-  "majorCapabilities": []
-}
