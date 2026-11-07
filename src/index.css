@@ -240,8 +240,15 @@ body {
   align-items: center;
   gap: 0.4rem;
 }
-
+.hero-art-label span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
 .hero-art-caption svg {
+  color: #d6ff4f;
+}
+.hero-art-label {
   color: #d6ff4f;
 }
 

@@ -15,7 +15,7 @@ export default function LandingPage() {
         >
           <div className="eyebrow">
             <span className="eyebrow-dot" />
-            THE COMMUNITY ARCADE
+            BLACK BULL COMMUNITY ARCADE
           </div>
           <h1>
             PLAY YOUR
@@ -23,9 +23,7 @@ export default function LandingPage() {
             <span>OWN GAME.</span>
           </h1>
           <p className="hero-description">
-            A home for the $ANSEM community. Take a quick run in the arcade,
-            explore public token data, and find the community—without connecting
-            a wallet.
+            A home for the $ANSEM community,
           </p>
           <div className="hero-actions">
             <a className="button-primary" href="#minigame-container">
@@ -53,7 +51,9 @@ export default function LandingPage() {
         >
           <div className="hero-art-ring hero-art-ring-outer" />
           <div className="hero-art-ring hero-art-ring-inner" />
-          <div className="hero-art-label">BULL RUN / 001</div>
+          <div className="hero-art-label">
+            <span><Radio size={13} /> BULL RUN</span>
+            </div>
           <img
             className="hero-bull-image"
             src="/black-bull-emblem.png"
@@ -61,7 +61,7 @@ export default function LandingPage() {
           />
           <div className="hero-art-caption">
             <span><Radio size={13} /> COMMUNITY BUILT</span>
-            <span>ANSEM <ArrowUpRight size={13} /></span>
+            <span>$ANSEM <ArrowUpRight size={13} /></span>
           </div>
           <span className="hero-art-star hero-art-star-one">✳</span>
           <span className="hero-art-star hero-art-star-two">✳</span>

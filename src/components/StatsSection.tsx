@@ -77,12 +77,12 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
 
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 64px "Space Grotesk", sans-serif';
-    ctx.fillText('ANSEM & THE BULL', 60, 140);
+    ctx.fillText('ANSEM & THE BLACK BULL', 60, 140);
 
     // Support text
     ctx.fillStyle = '#a1a1aa';
     ctx.font = 'bold 20px "JetBrains Mono", monospace';
-    ctx.fillText('COMMUNITY SCORECARD | BLACK BULL ARCADE', 60, 185);
+    ctx.fillText('COMMUNITY SCORECARD | THE BLACK BULL ARCADE', 60, 185);
 
     // --- Stats Rows ---
     // Player Name
@@ -104,19 +104,20 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
     // Coins and Level
     ctx.fillStyle = '#71717a';
     ctx.font = 'bold 18px "JetBrains Mono", monospace';
-    ctx.fillText('ARCADE COINS:', 60, 500);
+    ctx.fillText('ARCADE $ANSEM:', 60, 500);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 28px "Space Grotesk", sans-serif';
-    ctx.fillText(`${result.coins} COINS`, 60, 540);
+    ctx.fillText(`${result.coins} $ANSEM`, 60, 540);
 
     // Max Level
     ctx.fillStyle = '#71717a';
     ctx.font = 'bold 18px "JetBrains Mono", monospace';
     ctx.fillText('LEVEL COMPLETED:', 400, 500);
-    let levelText = 'LEVEL 1 (NORMAL)';
-    if (result.level === 2) levelText = 'LEVEL 2 (HYPE MODE)';
-    if (result.level === 3) levelText = 'LEVEL 3 (GOD BULL MODE)';
-    ctx.fillStyle = result.level === 3 ? '#fbbf24' : '#e4e4e7';
+    let levelText = 'LEVEL 1 (TRENCH RECRUIT)';
+    if (result.level === 2) levelText = 'LEVEL 2 (BULL MODE)';
+    if (result.level === 3) levelText = 'LEVEL 3 (HYPE BULL MODE)';
+    if (result.level === 4) levelText = 'LEVEL 4 (GOD BULL MODE)';
+    ctx.fillStyle = result.level === 4 ? '#fbbf24' : '#e4e4e7';
     ctx.font = 'bold 28px "Space Grotesk", sans-serif';
     ctx.fillText(levelText, 400, 540);
 
@@ -159,7 +160,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
   };
 
   const handleTwitterShare = (result: ArcadeGameResult) => {
-    const text = `I played The Black Bull Arcade! Score: ${result.score.toLocaleString()} points | Level: ${result.level}\n\nArcade scores and coins are for fun only—not tokens or rewards.`;
+    const text = `I played The Black Bull Arcade! I Scored ${result.score.toLocaleString()} points | Level: ${result.level}\n\nArcade $ANSEM are for fun only—not real tokens.`;
     const shareUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
     window.open(shareUrl, '_blank');
   };
@@ -167,18 +168,11 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
   return (
     <div className="w-full max-w-6xl mx-auto py-8 px-4" id="stats-section">
       <div className="text-center mb-8">
-        <motion.h3 
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          className="text-xs uppercase tracking-widest text-amber-500 font-mono font-bold mb-2 flex items-center justify-center gap-1.5"
-        >
-          02 / PUBLIC MARKET DATA + LOCAL ARCADE RECORDS
-        </motion.h3>
         <h2 className="text-3xl md:text-4xl font-display font-black text-white tracking-tight uppercase">
-          Market watch & your runs
+          $ANSEM Chart & Your Arcade History
         </h2>
         <p className="text-sm text-zinc-400 mt-2 max-w-md mx-auto leading-relaxed">
-          Market information is third-party and may be delayed. Arcade records are stored only in this browser.
+          $ANSEM Chart is third-party and may be delayed. <br/>Arcade records are stored only on your App/Browser.
         </p>
       </div>
 
@@ -212,7 +206,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-zinc-500">Arcade status:</span>
                 <span className={allTimeHigh > 0 ? 'text-amber-500 font-bold' : 'text-zinc-600'}>
-                  {allTimeHigh >= 16000 ? '⚡ GOD BULL RANK' : allTimeHigh >= 8000 ? '🔥 HYPE BULL RANK' : allTimeHigh > 0 ? '🐃 TRENCH RECRUIT' : 'NO RECORD'}
+                  {allTimeHigh >= 30000 ? '⚡ GOD BULL RANK' : allTimeHigh >= 16000 ? '🔥 HYPE BULL RANK' : allTimeHigh >= 8000 ? '🐃 BULL RANK' : allTimeHigh > 0 ? '🐃 TRENCH RECRUIT' : 'NO RECORD'}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs font-mono">
@@ -279,7 +273,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
                   <Flame className="w-8 h-8 mx-auto opacity-20 text-zinc-500" />
                   <p className="text-xs font-mono">No arcade runs recorded yet.</p>
                   <p className="text-[10px] text-zinc-500 max-w-xs mx-auto">
-                    Jump into the Black Bull Arcade above and collect virtual arcade coins.
+                    Jump into the Black Bull Arcade above and collect virtual arcade $ANSEM.
                   </p>
                 </div>
               ) : (
@@ -354,10 +348,6 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
           </div>
         </div>
       </div>
-
-      <p className="mt-8 text-center font-mono text-[10px] leading-relaxed text-zinc-500">
-        Token information is for reference only. Verify market details with independent sources before making financial decisions.
-      </p>
     </div>
   );
 }

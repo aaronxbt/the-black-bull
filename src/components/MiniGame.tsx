@@ -289,6 +289,7 @@ function getRunLevel(conviction: number, earnedCoins: number): number {
 export default function MiniGame({ onGameOver }: MiniGameProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const bullHeadImageRef = useRef<HTMLImageElement | null>(null);
 
   // UI States
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'gameover'>('idle');
@@ -299,13 +300,19 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
   const [highScore, setHighScore] = useState(0);
   const [musicOn, setMusicOn] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const [playerName, setPlayerName] = useState('ANSEM BULL');
+  const [playerName, setPlayerName] = useState('INPUT YOUR USERNAME');
   const [profile, setProfile] = useState<ArcadeProfile>(EMPTY_PROFILE);
   const [achievementPopup, setAchievementPopup] = useState('');
   const [activePowerups, setActivePowerups] = useState<ActivePowerup[]>([]);
   const finishedRef = useRef(false);
   const newHighScoreNotifiedRef = useRef(false);
   const popupTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const image = new Image();
+    image.src = '/black-bull-emblem.png';
+    bullHeadImageRef.current = image;
+  }, []);
 
   const showAchievementPopup = (message: string) => {
     setAchievementPopup(message);
@@ -1379,35 +1386,159 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       ctx.lineTo(3 + Math.cos(runCycle) * 1.5, 3);
       ctx.stroke();
 
-      // HEAD
-      ctx.fillStyle = '#5c3a21'; // Rich brown athletic skin tone
+      // Cartoon Ansem head
+      ctx.save();
+      const headBob = Math.sin(runCycle * 2) * 0.45;
+      ctx.translate(0, headBob);
+
+      const faceGradient = ctx.createLinearGradient(-7, -27, 7, -12);
+      faceGradient.addColorStop(0, '#a66f51');
+      faceGradient.addColorStop(0.42, '#87543b');
+      faceGradient.addColorStop(0.8, '#68402e');
+      faceGradient.addColorStop(1, '#472b21');
+      ctx.fillStyle = faceGradient;
+      ctx.strokeStyle = '#241711';
+      ctx.lineWidth = 0.8;
       ctx.beginPath();
-      ctx.arc(0, -19, 8, 0, Math.PI * 2);
+      ctx.moveTo(-7.1, -24);
+      ctx.quadraticCurveTo(-7.6, -27, -5.8, -29);
+      ctx.quadraticCurveTo(-3.2, -30.4, 0, -30.2);
+      ctx.quadraticCurveTo(4.4, -30.4, 6.2, -28.2);
+      ctx.quadraticCurveTo(7.8, -26, 7.1, -23);
+      ctx.lineTo(6.6, -17.5);
+      ctx.quadraticCurveTo(5.8, -12.4, 0, -11.5);
+      ctx.quadraticCurveTo(-5.8, -12.4, -6.6, -17.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Ears and warm cheek highlights
+      ctx.fillStyle = '#75442f';
+      ctx.beginPath();
+      ctx.ellipse(-7.1, -19.5, 1.8, 2.8, -0.08, 0, Math.PI * 2);
+      ctx.ellipse(7.1, -19.5, 1.8, 2.8, 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#aa7357';
+      ctx.beginPath();
+      ctx.ellipse(-7, -19.5, 0.7, 1.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(7, -19.5, 0.7, 1.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Cool short curly afro haircut
-      ctx.fillStyle = '#050505';
+      // High curly top and close faded sides from the reference
+      ctx.fillStyle = '#100f11';
+      ctx.strokeStyle = '#09090a';
+      ctx.lineWidth = 0.65;
       ctx.beginPath();
-      // Curly texture overlaps
-      ctx.arc(-5, -25, 4.5, 0, Math.PI * 2);
-      ctx.arc(0, -27, 5.5, 0, Math.PI * 2);
-      ctx.arc(5, -25, 4.5, 0, Math.PI * 2);
-      ctx.arc(-2, -23, 4.5, 0, Math.PI * 2);
-      ctx.arc(2, -23, 4.5, 0, Math.PI * 2);
+      ctx.moveTo(-7.1, -22.5);
+      ctx.lineTo(-7.4, -27.8);
+      ctx.quadraticCurveTo(-8.2, -29.1, -7.2, -30.1);
+      ctx.lineTo(-7.1, -32.1);
+      ctx.quadraticCurveTo(-6.8, -34, -4.8, -34);
+      ctx.quadraticCurveTo(-3.8, -35, -2.4, -34.5);
+      ctx.quadraticCurveTo(-0.7, -35.2, 0.6, -34.6);
+      ctx.quadraticCurveTo(2.5, -35.1, 3.5, -34);
+      ctx.quadraticCurveTo(6.4, -34.3, 6.9, -32.3);
+      ctx.lineTo(7.2, -29.5);
+      ctx.quadraticCurveTo(8.1, -27.6, 7.1, -25.7);
+      ctx.lineTo(6.8, -22.5);
+      ctx.quadraticCurveTo(5.9, -23.8, 5.2, -24.2);
+      ctx.quadraticCurveTo(0, -22.7, -5.1, -24.2);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#29252b';
+      for (const curl of [
+        [-5.7, -32.1, 0.65], [-3.5, -33, 0.65], [-1.4, -33, 0.65],
+        [0.8, -33, 0.65], [3, -32.7, 0.65], [5.1, -31.6, 0.65],
+        [-5.6, -28.3, 0.55], [-3.2, -27.4, 0.5], [0, -27.2, 0.55],
+        [3.2, -27.5, 0.5], [5.6, -28.4, 0.55],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(curl[0], curl[1], curl[2], 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      // Athletic beard / goatee
-      ctx.fillStyle = '#050505';
+      // Brow ridge and detailed eyes
+      ctx.strokeStyle = '#3a241c';
+      ctx.lineWidth = 0.9;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(3, -15, 3, 0, Math.PI * 2);
-      ctx.arc(0, -14, 2.5, 0, Math.PI * 2);
+      ctx.moveTo(-5.3, -21.4);
+      ctx.quadraticCurveTo(-3.8, -22.3, -2.1, -21.5);
+      ctx.moveTo(2.1, -21.5);
+      ctx.quadraticCurveTo(3.8, -22.3, 5.3, -21.4);
+      ctx.stroke();
+      ctx.fillStyle = '#d9b392';
+      ctx.beginPath();
+      ctx.ellipse(-3.7, -20.1, 1.45, 1, 0, 0, Math.PI * 2);
+      ctx.ellipse(3.7, -20.1, 1.45, 1, 0, 0, Math.PI * 2);
       ctx.fill();
-
-      // Focused athletic eyes
+      ctx.fillStyle = '#f1dfca';
+      ctx.beginPath();
+      ctx.ellipse(-3.7, -20.1, 1.05, 0.62, 0, 0, Math.PI * 2);
+      ctx.ellipse(3.7, -20.1, 1.05, 0.62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#241a17';
+      ctx.beginPath();
+      ctx.arc(-3.45, -20.1, 0.5, 0, Math.PI * 2);
+      ctx.arc(3.95, -20.1, 0.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(2, -21, 2, 1.5);
-      ctx.fillStyle = '#ef4444'; // glowing red/orange fire pupil/focus look
-      ctx.fillRect(3.5, -21, 1, 1.5);
+      ctx.beginPath();
+      ctx.arc(-3.25, -20.32, 0.18, 0, Math.PI * 2);
+      ctx.arc(4.15, -20.32, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Nose bridge, tip, and nostrils
+      ctx.strokeStyle = '#553222';
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(0.1, -19.2);
+      ctx.quadraticCurveTo(-0.1, -17.5, -0.9, -16.5);
+      ctx.quadraticCurveTo(-0.9, -15.9, 0, -15.9);
+      ctx.quadraticCurveTo(1.1, -15.8, 1.5, -16.3);
+      ctx.stroke();
+      ctx.fillStyle = '#482b20';
+      ctx.beginPath();
+      ctx.ellipse(-0.35, -16.1, 0.45, 0.22, 0, 0, Math.PI * 2);
+      ctx.ellipse(1.05, -16.1, 0.4, 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Fine moustache, lips, and shaped chin goatee
+      ctx.fillStyle = '#21191a';
+      ctx.beginPath();
+      ctx.moveTo(-3.3, -14.7);
+      ctx.quadraticCurveTo(-1.6, -15.8, -0.2, -14.8);
+      ctx.quadraticCurveTo(1.5, -15.8, 3.2, -14.7);
+      ctx.quadraticCurveTo(2.8, -13.9, 1.3, -14.2);
+      ctx.lineTo(0, -14.5);
+      ctx.lineTo(-1.4, -14.2);
+      ctx.fill();
+      ctx.strokeStyle = '#3f2521';
+      ctx.lineWidth = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(-1.6, -13.6);
+      ctx.quadraticCurveTo(0, -13.1, 1.7, -13.6);
+      ctx.stroke();
+      ctx.fillStyle = '#1a1517';
+      ctx.beginPath();
+      ctx.moveTo(-2.2, -13);
+      ctx.quadraticCurveTo(-1.3, -13.9, 0, -13.1);
+      ctx.quadraticCurveTo(1.3, -13.9, 2.2, -13);
+      ctx.lineTo(1.3, -11.8);
+      ctx.quadraticCurveTo(0, -10.9, -1.3, -11.8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(222, 171, 130, 0.55)';
+      ctx.lineWidth = 0.45;
+      ctx.beginPath();
+      ctx.moveTo(-4.8, -16.2);
+      ctx.lineTo(-4.2, -15.7);
+      ctx.moveTo(4.8, -16.2);
+      ctx.lineTo(4.2, -15.7);
+      ctx.moveTo(-4.2, -12.8);
+      ctx.quadraticCurveTo(0, -11.2, 4.2, -12.8);
+      ctx.stroke();
+      ctx.restore();
 
       // LEG FRONT (Leg 1 - detailed cargo pants with straps & cool red sneakers)
       ctx.save();
@@ -1491,8 +1622,6 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       ctx.arc(-14, 1, 9, 0, Math.PI * 2);
       // Giant powerful front chest hump
       ctx.arc(4, -3, 14, 0, Math.PI * 2);
-      // Head
-      ctx.arc(17, -13, 10, 0, Math.PI * 2);
       ctx.fill();
 
       // Smooth connective muscle tissue silhouette
@@ -1505,54 +1634,10 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       ctx.closePath();
       ctx.fill();
 
-      // Snout
-      ctx.fillStyle = '#020203';
-      ctx.beginPath();
-      ctx.ellipse(20, -10, 6, 4.5, Math.PI / 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Gold Nostrils shooting fiery sparks
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(22, -9, 1, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Furious glowing red/gold eyes
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.moveTo(13, -15);
-      ctx.lineTo(20, -13);
-      ctx.lineTo(15, -11);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.arc(16, -13, 1.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Majestic Golden Horns curves
-      ctx.fillStyle = '#fbbf24'; // Golden amber
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(11, -19);
-      ctx.quadraticCurveTo(8, -32, 1, -38);
-      ctx.quadraticCurveTo(10, -29, 17, -21);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Far Horn (slightly darker and offset for depth)
-      ctx.save();
-      ctx.translate(-3, -2);
-      ctx.fillStyle = '#d97706';
-      ctx.beginPath();
-      ctx.moveTo(11, -19);
-      ctx.quadraticCurveTo(8, -32, 1, -38);
-      ctx.quadraticCurveTo(10, -29, 17, -21);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      const bullHeadImage = bullHeadImageRef.current;
+      if (bullHeadImage?.complete && bullHeadImage.naturalWidth > 0) {
+        ctx.drawImage(bullHeadImage, 80, 110, 330, 300, -5, -44, 44, 40);
+      }
 
       // Heavy charging hooves (galloping scissor movement)
       const bullLegSwing = Math.sin(r.frameCount * 0.24);
@@ -2029,19 +2114,13 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
   return (
     <div className="w-full max-w-6xl mx-auto py-8 px-4" id="minigame-container">
       <div className="text-center mb-6">
-        <h3 className="text-xs uppercase tracking-widest text-amber-500 font-mono font-bold mb-2 flex items-center justify-center gap-1.5">
-          <Zap className="w-4 h-4 text-amber-500 animate-bounce" />
-          TRENCHES SURVIVAL SIMULATOR
-        </h3>
         <h2 className="text-3xl md:text-4xl font-display font-extrabold text-white tracking-tight">
           Ansem Saving the Trenches
         </h2>
-        <p className="text-sm text-gray-400 mt-2 max-w-lg mx-auto">
-          Run the course, dodge obstacles, and collect arcade coins. Collectibles are game-only and have no token value.
-        </p>
+
         <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/20 rounded-full text-[11px] font-mono text-amber-400">
           <Hand className="w-3.5 h-3.5" />
-          <span>Tap the game or use the jump button on your phone</span>
+          <span>Click to jump on PC or Tap the game secreen to jump on your phone</span>
         </div>
       </div>
 
@@ -2056,11 +2135,11 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
             </div>
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-amber-500 animate-pulse" />
-              <span className="text-xs font-mono text-zinc-400">Run Coins:</span>
+              <span className="text-xs font-mono text-zinc-400">Coins:</span>
               <span className="text-sm font-mono font-bold text-amber-400">{coinsCollected}</span>
             </div>
             <div className="flex items-center gap-2 border-l border-zinc-850 pl-4">
-              <span className="text-xs font-mono text-zinc-400">Run Conviction:</span>
+              <span className="text-xs font-mono text-zinc-400">Conviction:</span>
               <span className="text-sm font-mono font-extrabold text-white">{score}</span>
             </div>
             <div className="flex items-center gap-2 border-l border-zinc-850 pl-4">
@@ -2135,8 +2214,8 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               >
                 <h3 className="font-display text-xl font-black text-white sm:text-2xl">READY TO RUN?</h3>
                 <p className="font-mono text-[10px] text-zinc-300 sm:text-xs">
-                  Start in The Trenches. Build Conviction and collect arcade coins to advance through the zones. You have three lives; the third crash ends the run and resets you to Level 1.
-                  Tap or click to jump; tap again in the air for a double jump.
+                  Input your username and Click Play to Start The Trenches. <br/>Build Conviction and collect arcade $ANSEM to level-up <br/>You have three lives, when the third crash the run is over.
+                  Tap or click to jump, tap or click again in the air for a double jump.
                 </p>
                 <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
                   <input
@@ -2151,7 +2230,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
                     className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-2.5 text-sm font-black text-black shadow-[0_4px_15px_rgba(245,158,11,0.25)] transition-all hover:bg-amber-400 sm:w-auto"
                   >
                     <Play className="w-4 h-4 fill-black" />
-                    CHARGE NOW
+                    PLAY NOW
                   </button>
                 </div>
               </motion.div>
@@ -2170,13 +2249,13 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               >
                 <div className="space-y-1.5">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 sm:text-xs">
-                    RUN OVER · BANKED {coinsCollected * COIN_VALUE} ARCADE CREDITS
+                    RUN OVER · BAGGED {coinsCollected * COIN_VALUE} ARCADE $ANSEM
                   </p>
                   <h2 className="text-[clamp(1.7rem,6vw,3.25rem)] font-display font-black uppercase leading-[0.95] tracking-tight text-white">
                     You crashed.
                   </h2>
                   <p className="text-sm font-semibold leading-relaxed text-amber-300 sm:text-lg">
-                    Ansem and Black Bull survived. Three crashes used — your next run starts at Level 1.
+                    Ansem and Black Bull survived
                   </p>
                 </div>
 
@@ -2226,7 +2305,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         {gameState !== 'playing' && (
           <div className="flex flex-col gap-3 border-t border-zinc-800 bg-zinc-950/90 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div className="font-mono text-[10px] text-zinc-400">
-              Bank: <span className="font-bold text-amber-300">{profile.coins.toLocaleString()}</span> arcade credits
+              Wallet: <span className="font-bold text-amber-300">{profile.coins.toLocaleString()}</span> in-game $ANSEM
               <span className="ml-2 text-zinc-600">· no token value</span>
             </div>
             <p className="font-mono text-[10px] text-zinc-500">Collect glowing upgrade drops during a run to activate temporary boosts.</p>

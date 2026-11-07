@@ -77,9 +77,6 @@ export default function WalletChecker() {
         </div>
 
         <form onSubmit={handleCheck} className="space-y-3">
-          <label htmlFor="solana-address" className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[#aaa99f]">
-            Solana public address
-          </label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
               id="solana-address"
@@ -90,7 +87,7 @@ export default function WalletChecker() {
                 setError(null);
                 setResult(null);
               }}
-              placeholder="Paste a public address"
+              placeholder="Paste a Solana Public address"
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -106,9 +103,6 @@ export default function WalletChecker() {
               {loading ? 'Checking…' : 'Check balance'}
             </button>
           </div>
-          <p id="balance-privacy-note" className="text-xs leading-relaxed text-[#8d8e82]">
-            This public address is sent to this site and a Solana RPC provider to read token data. Never enter a seed phrase or private key.
-          </p>
         </form>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#30312b] pt-4 text-xs">
@@ -120,7 +114,6 @@ export default function WalletChecker() {
           >
             View token holders <ExternalLink size={13} />
           </a>
-          <span className="font-mono text-[10px] text-[#77796d]">READ-ONLY · NO SIGNATURES</span>
         </div>
 
         {error && (
