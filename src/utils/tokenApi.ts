@@ -4,6 +4,7 @@ export interface TokenData {
   marketCap: number | null;
   volume24h: number | null;
   source: string;
+  pairAddress: string | null;
   stale?: boolean;
 }
 
@@ -25,6 +26,7 @@ export async function fetchAnsemTokenData(): Promise<TokenData> {
     marketCap: typeof data.marketCap === 'number' && Number.isFinite(data.marketCap) ? data.marketCap : null,
     volume24h: typeof data.volume24h === 'number' && Number.isFinite(data.volume24h) ? data.volume24h : null,
     source: typeof data.source === 'string' ? data.source : 'Unknown source',
+    pairAddress: typeof data.pairAddress === 'string' ? data.pairAddress : null,
     stale: data.stale === true,
   };
 }

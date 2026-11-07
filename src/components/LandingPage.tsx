@@ -54,15 +54,11 @@ export default function LandingPage() {
           <div className="hero-art-ring hero-art-ring-outer" />
           <div className="hero-art-ring hero-art-ring-inner" />
           <div className="hero-art-label">BULL RUN / 001</div>
-          <div className="bull-mark" aria-hidden="true">
-            <span className="bull-horn bull-horn-left" />
-            <span className="bull-horn bull-horn-right" />
-            <span className="bull-head">
-              <span className="bull-eye bull-eye-left" />
-              <span className="bull-eye bull-eye-right" />
-              <span className="bull-muzzle" />
-            </span>
-          </div>
+          <img
+            className="hero-bull-image"
+            src="/black-bull-emblem.png"
+            alt="Black bull emblem with vivid green horns"
+          />
           <div className="hero-art-caption">
             <span><Radio size={13} /> COMMUNITY BUILT</span>
             <span>ANSEM <ArrowUpRight size={13} /></span>

@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Volume2, VolumeX, Download, Trophy, Flame, Zap, Award, Hand } from 'lucide-react';
+import { Play, RotateCcw, Volume2, VolumeX, Download, Trophy, Flame, Zap, Award, Hand, Heart } from 'lucide-react';
 import { audio } from '../utils/audio';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -30,9 +30,11 @@ interface Obstacle {
   y: number;
   width: number;
   height: number;
-  type: 'bear' | 'rug' | 'candle';
+  type: 'bear' | 'rug' | 'candle' | 'boss' | 'platform';
   label: string;
   passed: boolean;
+  protectedHit?: boolean;
+  bornFrame?: number;
 }
 
 interface Collectible {
@@ -40,14 +42,248 @@ interface Collectible {
   y: number;
   width: number;
   height: number;
-  type: 'coin' | 'meme';
+  type: 'coin' | 'meme' | 'upgrade';
   label: string;
   collected: boolean;
   pulseOffset: number;
+  upgradeId?: ArcadeUpgrade;
 }
 
 interface MiniGameProps {
   onGameOver?: (score: number, coins: number, level: number, playerName: string) => void;
+}
+
+interface ArcadeLevel {
+  id: number;
+  name: string;
+  theme: string;
+  accent: string;
+  background: string;
+  hazards: Array<{ type: 'bear' | 'rug' | 'candle'; label: string }>;
+  collectibles: [string, string];
+  boss: string;
+  bossAt: number;
+  unlockConviction: number;
+  unlockCoins: number;
+}
+
+interface ArcadeProfile {
+  lifetimeConviction: number;
+  coins: number;
+  lifetimeCoins: number;
+  unlockedLevel: number;
+  supercycleUnlocked: boolean;
+}
+
+type ArcadeUpgrade = 'diamondHooves' | 'laserEyes' | 'magnet' | 'coinMultiplier' | 'jetpack' | 'speedBoost';
+type ActivePowerup = { id: ArcadeUpgrade; name: string; expiresAt: number; remainingSeconds: number };
+
+const PROFILE_KEY = 'theblackbull_arcade_profile';
+const COIN_VALUE = 1000;
+const UPGRADE_OPTIONS: Array<{ id: ArcadeUpgrade; name: string; label: string; duration: number }> = [
+  { id: 'diamondHooves', name: 'Diamond Hooves', label: 'SHIELD', duration: 20 },
+  { id: 'laserEyes', name: 'Laser Eyes', label: 'LASER EYES', duration: 10 },
+  { id: 'magnet', name: 'Coin Magnet', label: 'MAGNET', duration: 30 },
+  { id: 'coinMultiplier', name: 'Coin Multiplier', label: '2X COINS', duration: 20 },
+  { id: 'jetpack', name: 'Jetpack', label: 'JETPACK', duration: 15 },
+  { id: 'speedBoost', name: 'Speed Boost', label: 'SPEED', duration: 10 },
+];
+
+function drawPowerupIcon(
+  ctx: CanvasRenderingContext2D,
+  upgrade: ArcadeUpgrade,
+  centerX: number,
+  centerY: number,
+) {
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  ctx.strokeStyle = '#ffffff';
+  ctx.fillStyle = '#ffffff';
+  ctx.lineWidth = 2.3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (upgrade === 'diamondHooves') {
+    ctx.beginPath();
+    ctx.moveTo(0, -9);
+    ctx.lineTo(8, -6);
+    ctx.lineTo(7, 3);
+    ctx.quadraticCurveTo(5, 8, 0, 10);
+    ctx.quadraticCurveTo(-5, 8, -7, 3);
+    ctx.lineTo(-8, -6);
+    ctx.closePath();
+    ctx.stroke();
+  } else if (upgrade === 'laserEyes') {
+    ctx.beginPath();
+    ctx.moveTo(-9, 0);
+    ctx.quadraticCurveTo(-4, -6, 0, 0);
+    ctx.quadraticCurveTo(-4, 6, -9, 0);
+    ctx.moveTo(1, 0);
+    ctx.quadraticCurveTo(6, -6, 10, 0);
+    ctx.quadraticCurveTo(6, 6, 1, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.arc(-4, 0, 1.8, 0, Math.PI * 2);
+    ctx.arc(6, 0, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fecdd3';
+    ctx.beginPath();
+    ctx.moveTo(10, -2);
+    ctx.lineTo(15, -5);
+    ctx.moveTo(10, 2);
+    ctx.lineTo(15, 5);
+    ctx.stroke();
+  } else if (upgrade === 'magnet') {
+    ctx.beginPath();
+    ctx.moveTo(-7, -8);
+    ctx.lineTo(-7, 3);
+    ctx.arc(0, 3, 7, Math.PI, 0, true);
+    ctx.lineTo(7, -8);
+    ctx.stroke();
+    ctx.fillRect(-9, -9, 5, 4);
+    ctx.fillRect(4, -9, 5, 4);
+  } else if (upgrade === 'coinMultiplier') {
+    ctx.beginPath();
+    ctx.arc(-4, 0, 7, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.font = '900 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('2×', 7, 0);
+  } else if (upgrade === 'jetpack') {
+    ctx.beginPath();
+    ctx.roundRect(-5, -8, 10, 14, 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-5, -4);
+    ctx.lineTo(-9, -4);
+    ctx.lineTo(-9, 3);
+    ctx.lineTo(-5, 3);
+    ctx.moveTo(5, -4);
+    ctx.lineTo(9, -4);
+    ctx.lineTo(9, 3);
+    ctx.lineTo(5, 3);
+    ctx.moveTo(-3, 7);
+    ctx.lineTo(-4, 11);
+    ctx.lineTo(-1, 9);
+    ctx.moveTo(3, 7);
+    ctx.lineTo(4, 11);
+    ctx.lineTo(1, 9);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(1, -10);
+    ctx.lineTo(-6, 1);
+    ctx.lineTo(-1, 1);
+    ctx.lineTo(-3, 10);
+    ctx.lineTo(7, -3);
+    ctx.lineTo(2, -3);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+const LEVELS: ArcadeLevel[] = [
+  {
+    id: 1,
+    name: 'The Trenches',
+    theme: 'Launchpad Alley',
+    accent: '#f59e0b',
+    background: '#09090b',
+    hazards: [{ type: 'rug', label: 'RUG PULL' }, { type: 'bear', label: 'JEET' }, { type: 'candle', label: 'SELL ALL' }],
+    collectibles: ['ANSEM', 'CONVICTION'],
+    boss: 'THE DEV WHO SNEEZED',
+    bossAt: 450,
+    unlockConviction: 0,
+    unlockCoins: 0,
+  },
+  {
+    id: 2,
+    name: 'CT Coliseum',
+    theme: 'Crypto Twitter Stadium',
+    accent: '#38bdf8',
+    background: '#07111f',
+    hazards: [{ type: 'candle', label: 'FUD WALL' }, { type: 'bear', label: 'FAKE ALPHA' }, { type: 'rug', label: 'ENGAGEMENT BAIT' }],
+    collectibles: ['ANSEM', 'RETWEET'],
+    boss: 'THE ENGAGEMENT BAITER',
+    bossAt: 450,
+    unlockConviction: 500,
+    unlockCoins: 1000,
+  },
+  {
+    id: 3,
+    name: 'DexScreener Depth',
+    theme: 'Candlestick Caverns',
+    accent: '#34d399',
+    background: '#07140f',
+    hazards: [{ type: 'candle', label: 'LIQUIDATION' }, { type: 'bear', label: 'MEV BOT' }, { type: 'rug', label: 'SANDWICH' }],
+    collectibles: ['ANSEM', 'GREEN CANDLE'],
+    boss: 'THE SANDWICH BOT',
+    bossAt: 1200,
+    unlockConviction: 1000,
+    unlockCoins: 5000,
+  },
+  {
+    id: 4,
+    name: 'CEX Citadel',
+    theme: 'The Exchange Fortress',
+    accent: '#a78bfa',
+    background: '#100b1b',
+    hazards: [{ type: 'candle', label: 'SECURITY LASER' }, { type: 'bear', label: 'INSIDER' }, { type: 'rug', label: 'LIQUIDITY TRAP' }],
+    collectibles: ['ANSEM', 'LISTING STAMP'],
+    boss: 'THE MARKET MANIPULATOR',
+    bossAt: 3500,
+    unlockConviction: 2500,
+    unlockCoins: 20000,
+  },
+  {
+    id: 5,
+    name: 'Liquidity Layer',
+    theme: 'The Moon',
+    accent: '#fb7185',
+    background: '#100817',
+    hazards: [{ type: 'candle', label: 'LIQUIDATION VOID' }, { type: 'bear', label: 'SHORT SELLER' }, { type: 'rug', label: 'ORBITAL DEBRIS' }],
+    collectibles: ['ANSEM', 'LP FEE'],
+    boss: 'THE SHORT-SQUEEZE SWARM',
+    bossAt: 3500,
+    unlockConviction: 10000,
+    unlockCoins: 100000,
+  },
+  {
+    id: 6,
+    name: 'Supercycle',
+    theme: 'CT Follows the Flywheel',
+    accent: '#fb7185',
+    background: '#100817',
+    hazards: [{ type: 'candle', label: 'LIQUIDATION VOID' }, { type: 'bear', label: 'SHORT SELLER' }, { type: 'rug', label: 'ORBITAL DEBRIS' }],
+    collectibles: ['ANSEM', 'LP FEE'],
+    boss: 'ENDLESS RUN',
+    bossAt: Number.POSITIVE_INFINITY,
+    unlockConviction: 0,
+    unlockCoins: 0,
+  },
+];
+
+const EMPTY_PROFILE: ArcadeProfile = {
+  lifetimeConviction: 0,
+  coins: 0,
+  lifetimeCoins: 0,
+  unlockedLevel: 1,
+  supercycleUnlocked: false,
+};
+
+function getRunLevel(conviction: number, earnedCoins: number): number {
+  return LEVELS.slice(0, 5).reduce((unlocked, candidate) => {
+    if (
+      candidate.id === unlocked + 1 &&
+      conviction >= candidate.unlockConviction &&
+      earnedCoins >= candidate.unlockCoins
+    ) {
+      return candidate.id;
+    }
+    return unlocked;
+  }, 1);
 }
 
 export default function MiniGame({ onGameOver }: MiniGameProps) {
@@ -58,11 +294,24 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
   const [gameState, setGameState] = useState<'idle' | 'playing' | 'gameover'>('idle');
   const [score, setScore] = useState(0);
   const [coinsCollected, setCoinsCollected] = useState(0);
+  const [lives, setLives] = useState(3);
   const [level, setLevel] = useState(1);
   const [highScore, setHighScore] = useState(0);
   const [musicOn, setMusicOn] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [playerName, setPlayerName] = useState('ANSEM BULL');
+  const [profile, setProfile] = useState<ArcadeProfile>(EMPTY_PROFILE);
+  const [achievementPopup, setAchievementPopup] = useState('');
+  const [activePowerups, setActivePowerups] = useState<ActivePowerup[]>([]);
+  const finishedRef = useRef(false);
+  const newHighScoreNotifiedRef = useRef(false);
+  const popupTimeoutRef = useRef<number | null>(null);
+
+  const showAchievementPopup = (message: string) => {
+    setAchievementPopup(message);
+    if (popupTimeoutRef.current !== null) window.clearTimeout(popupTimeoutRef.current);
+    popupTimeoutRef.current = window.setTimeout(() => setAchievementPopup(''), 2600);
+  };
 
   // Load High Score
   useEffect(() => {
@@ -70,7 +319,55 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
     if (saved) {
       setHighScore(parseInt(saved, 10));
     }
+    const savedProfile = localStorage.getItem(PROFILE_KEY);
+    if (savedProfile) {
+      try {
+        const parsed = JSON.parse(savedProfile) as Partial<ArcadeProfile>;
+        const loadedProfile: ArcadeProfile = {
+          ...EMPTY_PROFILE,
+          lifetimeConviction: Math.max(0, Number(parsed.lifetimeConviction) || 0),
+          coins: Math.max(0, Number(parsed.coins) || 0),
+          lifetimeCoins: Math.max(0, Number(parsed.lifetimeCoins) || 0),
+          supercycleUnlocked: Boolean(parsed.supercycleUnlocked),
+        };
+        loadedProfile.unlockedLevel = Math.max(
+          1,
+          Math.min(loadedProfile.supercycleUnlocked ? 6 : 5, Number(parsed.unlockedLevel) || 1),
+        );
+        setProfile(loadedProfile);
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(loadedProfile));
+      } catch (error) {
+        console.error('Failed to parse arcade progression data', error);
+      }
+    }
   }, []);
+
+  useEffect(() => () => {
+    if (popupTimeoutRef.current !== null) window.clearTimeout(popupTimeoutRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (gameState !== 'playing') {
+      setActivePowerups([]);
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      const run = gameRef.current;
+      setActivePowerups(UPGRADE_OPTIONS.flatMap((upgrade) => {
+        const expiresAt = run.activeUpgrades[upgrade.id] ?? 0;
+        if (expiresAt <= now) return [];
+        return [{
+          id: upgrade.id,
+          name: upgrade.name,
+          expiresAt,
+          remainingSeconds: Math.ceil((expiresAt - now) / 1000),
+        }];
+      }));
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [gameState]);
 
   // Sync music button with utility
   const toggleMusic = () => {
@@ -94,19 +391,33 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
     bgOffset: 0,
     frameCount: 0,
     lastSpawnTime: 0,
+    levelStartScore: 0,
+    gravityFlipUntil: 0,
+    lives: 3,
+    invulnerableUntil: 0,
+    activeUpgrades: {} as Partial<Record<ArcadeUpgrade, number>>,
     godBullMode: false,
     trail: [] as { y: number; opacity: number }[],
+    stageBossSpawned: false,
+    bossDefeated: false,
+    powerupDropCount: 0,
+    laserCooldown: 0,
   });
 
   const jump = () => {
     const r = gameRef.current;
+    const baseJumpForce = r.level === 4 && r.frameCount < r.gravityFlipUntil
+      ? -JUMP_FORCE
+      : JUMP_FORCE;
+    const jetpackActive = (r.activeUpgrades.jetpack ?? 0) > Date.now();
+    const jumpForce = baseJumpForce * (jetpackActive ? 1.3 : 1);
     if (!r.isJumping) {
-      r.playerVelocityY = JUMP_FORCE;
+      r.playerVelocityY = jumpForce;
       r.isJumping = true;
       r.doubleJumpsLeft = 1;
       if (soundOn) audio.playJump();
     } else if (r.doubleJumpsLeft > 0) {
-      r.playerVelocityY = JUMP_FORCE * 0.9;
+      r.playerVelocityY = jumpForce * 0.9;
       r.doubleJumpsLeft = 0;
       if (soundOn) audio.playJump();
     }
@@ -132,10 +443,14 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
   }, [gameState, soundOn]);
 
   const startGame = () => {
+    finishedRef.current = false;
+    newHighScoreNotifiedRef.current = false;
     setGameState('playing');
     setScore(0);
     setCoinsCollected(0);
+    setLives(3);
     setLevel(1);
+    setActivePowerups([]);
 
     // Initialize/Reset engine refs
     gameRef.current = {
@@ -153,8 +468,17 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       bgOffset: 0,
       frameCount: 0,
       lastSpawnTime: 0,
+      levelStartScore: 0,
+      gravityFlipUntil: 0,
+      lives: 3,
+      invulnerableUntil: 0,
+      activeUpgrades: {},
       godBullMode: false,
       trail: [],
+      stageBossSpawned: false,
+      bossDefeated: false,
+      powerupDropCount: 0,
+      laserCooldown: 0,
     };
 
     if (musicOn) {
@@ -163,13 +487,27 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
     }
   };
 
-  const handleGameOver = () => {
+  const finishRun = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     setGameState('gameover');
     if (soundOn) audio.playCrash();
 
     const currentScore = gameRef.current.score;
     const finalCoins = gameRef.current.coins;
     const finalLevel = gameRef.current.level;
+    const coinReward = finalCoins * COIN_VALUE;
+    const nextProfile: ArcadeProfile = {
+      ...profile,
+      lifetimeConviction: profile.lifetimeConviction + currentScore,
+      coins: profile.coins + coinReward,
+      lifetimeCoins: profile.lifetimeCoins + coinReward,
+      unlockedLevel: Math.max(profile.unlockedLevel, finalLevel),
+    };
+    setProfile(nextProfile);
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile));
+    setLives(0);
+    setLevel(1);
 
     if (currentScore > highScore) {
       setHighScore(currentScore);
@@ -179,6 +517,16 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
     if (onGameOver) {
       onGameOver(currentScore, finalCoins, finalLevel, playerName);
     }
+  };
+
+  const unlockSupercycle = () => {
+    const unlockedProfile: ArcadeProfile = {
+      ...profile,
+      unlockedLevel: 6,
+      supercycleUnlocked: true,
+    };
+    setProfile(unlockedProfile);
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(unlockedProfile));
   };
 
   // Main Canvas Render loop
@@ -192,16 +540,41 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
 
     const render = () => {
       const r = gameRef.current;
+      const now = Date.now();
 
-      // Clear Canvas
-      ctx.fillStyle = '#09090b'; // zinc-950
+      if (gameState === 'playing') {
+        r.frameCount++;
+        r.score += r.godBullMode ? 2 : 1;
+        for (const upgrade of UPGRADE_OPTIONS) {
+          const expiresAt = r.activeUpgrades[upgrade.id] ?? 0;
+          if (expiresAt > 0 && expiresAt <= now) {
+            delete r.activeUpgrades[upgrade.id];
+          }
+        }
+        const reachedLevel = getRunLevel(r.score, r.coins * COIN_VALUE);
+        if (reachedLevel > r.level) {
+          r.level = reachedLevel;
+          r.levelStartScore = r.score;
+          r.stageBossSpawned = false;
+          setLevel(reachedLevel);
+          showAchievementPopup(`LEVEL ${reachedLevel} REACHED · ${LEVELS[reachedLevel - 1].name}`);
+        }
+        if (r.score > highScore && !newHighScoreNotifiedRef.current) {
+          newHighScoreNotifiedRef.current = true;
+          showAchievementPopup('NEW ALL-TIME HIGH SCORE');
+        }
+        setScore(r.score);
+      }
+
+      const zone = LEVELS[r.level - 1];
+      const zoneAccent = zone.accent;
+      ctx.fillStyle = zone.background;
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-      // --- Background Drawing (Cyber Trench grid & mountains) ---
+      // Scrolling arena grid, recolored for the current zone.
       r.bgOffset = (r.bgOffset - r.speed * 0.3) % 80;
       
-      // Vertical grid lines
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.04)'; // Amber soft
+      ctx.strokeStyle = `${zoneAccent}12`;
       ctx.lineWidth = 1;
       for (let x = r.bgOffset; x < CANVAS_WIDTH; x += 80) {
         ctx.beginPath();
@@ -210,8 +583,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         ctx.stroke();
       }
 
-      // Horizontal grid lines (3D depth-like floor grid)
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.08)';
+      ctx.strokeStyle = `${zoneAccent}24`;
       for (let y = CANVAS_HEIGHT - 60; y < CANVAS_HEIGHT; y += 15) {
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -219,15 +591,82 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         ctx.stroke();
       }
 
-      // Ambient Horizon glow
       const grad = ctx.createLinearGradient(0, CANVAS_HEIGHT - 120, 0, CANVAS_HEIGHT - 60);
       grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, 'rgba(245, 158, 11, 0.05)');
+      grad.addColorStop(1, `${zoneAccent}20`);
       ctx.fillStyle = grad;
       ctx.fillRect(0, CANVAS_HEIGHT - 120, CANVAS_WIDTH, 60);
 
-      // Floor line
-      ctx.strokeStyle = '#d97706'; // Amber-600
+      if (r.level === 2) {
+        ctx.fillStyle = `${zoneAccent}18`;
+        for (let x = r.bgOffset; x < CANVAS_WIDTH; x += 150) {
+          ctx.fillRect(x, 35, 3, 110);
+          ctx.fillRect(x + 24, 55, 2, 80);
+        }
+        ctx.font = 'bold 9px monospace';
+        ctx.fillStyle = `${zoneAccent}99`;
+        ctx.fillText('LIVE FEED  •  NOISE ≠ SIGNAL  •  $ANSEM', 18, 24);
+      } else if (r.level === 3) {
+        for (let x = (r.bgOffset * 1.5) % 90; x < CANVAS_WIDTH; x += 90) {
+          const candleHeight = 24 + ((Math.floor(x) * 7) % 56);
+          ctx.strokeStyle = `${Math.floor(x) % 2 ? '#34d399' : '#fb7185'}55`;
+          ctx.strokeRect(x, CANVAS_HEIGHT - 68 - candleHeight, 12, candleHeight);
+          ctx.fillStyle = `${Math.floor(x) % 2 ? '#34d399' : '#fb7185'}55`;
+          ctx.fillRect(x + 4, CANVAS_HEIGHT - 74 - candleHeight, 4, candleHeight + 10);
+        }
+      } else if (r.level === 4) {
+        ctx.strokeStyle = `${zoneAccent}20`;
+        for (let x = r.bgOffset; x < CANVAS_WIDTH; x += 125) {
+          const buildingHeight = 48 + ((Math.floor(x) * 13) % 90);
+          ctx.strokeRect(x, CANVAS_HEIGHT - 60 - buildingHeight, 48, buildingHeight);
+          for (let y = CANVAS_HEIGHT - 48 - buildingHeight; y < CANVAS_HEIGHT - 68; y += 18) {
+            ctx.fillStyle = `${zoneAccent}35`;
+            ctx.fillRect(x + 10, y, 4, 4);
+            ctx.fillRect(x + 29, y, 4, 4);
+          }
+        }
+      } else if (r.level >= 5) {
+        ctx.fillStyle = '#ffffff88';
+        for (let i = 0; i < 36; i++) {
+          const x = (i * 97 + r.bgOffset * (0.25 + (i % 3) * 0.1) + CANVAS_WIDTH) % CANVAS_WIDTH;
+          const y = 22 + ((i * 43) % 230);
+          ctx.fillRect(x, y, i % 5 === 0 ? 2 : 1, i % 5 === 0 ? 2 : 1);
+        }
+        const planet = ctx.createRadialGradient(690, 92, 3, 690, 92, 52);
+        planet.addColorStop(0, '#fda4af88');
+        planet.addColorStop(1, '#fb718500');
+        ctx.fillStyle = planet;
+        ctx.beginPath();
+        ctx.arc(690, 92, 52, 0, Math.PI * 2);
+        ctx.fill();
+        if (r.level === 6) {
+          ctx.fillStyle = `${zoneAccent}18`;
+          for (let x = r.bgOffset; x < CANVAS_WIDTH; x += 150) {
+            ctx.fillRect(x, 35, 3, 110);
+          }
+        }
+        ctx.save();
+        ctx.shadowColor = zoneAccent;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#18181b';
+        ctx.strokeStyle = zoneAccent;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(665, 252, 76, 52, 9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(703, 278, 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = zoneAccent;
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('LP VAULT', 703, 320);
+        ctx.restore();
+      }
+
+      ctx.strokeStyle = zoneAccent;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(0, CANVAS_HEIGHT - 60);
@@ -235,41 +674,31 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       ctx.stroke();
 
       if (gameState === 'playing') {
-        r.frameCount++;
-
-        // Increase score passively
-        r.score += r.godBullMode ? 2 : 1;
-        setScore(r.score);
-
-        // Calculate Level difficulty
-        let targetLevel = 1;
-        if (r.score >= 16000) {
-          targetLevel = 3;
-          r.godBullMode = true;
-          r.speed = 9.0;
-        } else if (r.score >= 8000) {
-          targetLevel = 2;
-          r.godBullMode = false;
-          r.speed = 7.0;
-        } else {
-          targetLevel = 1;
-          r.godBullMode = false;
-          r.speed = 5.5;
-        }
-
-        if (targetLevel !== r.level) {
-          r.level = targetLevel;
-          setLevel(targetLevel);
-          if (soundOn) audio.playLevelUp();
-        }
+        r.godBullMode = r.level >= 5;
+        const baseSpeed = 5.5 + (r.level - 1) * 1.2 + (r.level >= 5 ? 1 : 0) +
+          Math.min(1.5, r.coins * 0.02) +
+          (r.level === 6 ? Math.floor(r.frameCount / 1000) * 0.25 : 0);
+        r.speed = Math.min(
+          24,
+          baseSpeed * ((r.activeUpgrades.speedBoost ?? 0) > now ? 1.8 : 1),
+        );
 
         // Apply Player Physics
+        const gravityFlipped = r.level === 4 && r.frameCount < r.gravityFlipUntil;
         r.playerY += r.playerVelocityY;
-        r.playerVelocityY += GRAVITY;
+        const jetpackGravity = (r.activeUpgrades.jetpack ?? 0) > now && r.isJumping
+          ? 0.7
+          : 1;
+        r.playerVelocityY += (gravityFlipped ? -GRAVITY : GRAVITY) * jetpackGravity;
 
         // Ground constraint
         const groundY = CANVAS_HEIGHT - 110; // offset for player height (50px)
-        if (r.playerY >= groundY) {
+        if (gravityFlipped && r.playerY <= 45) {
+          r.playerY = 45;
+          r.playerVelocityY = 0;
+          r.isJumping = false;
+          r.doubleJumpsLeft = 2;
+        } else if (!gravityFlipped && r.playerY >= groundY) {
           r.playerY = groundY;
           r.playerVelocityY = 0;
           r.isJumping = false;
@@ -285,38 +714,110 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         }
 
         // Spawning obstacles & collectibles
-        if (r.frameCount - r.lastSpawnTime > Math.max(70, 150 - r.speed * 8)) {
+        if (
+          !r.stageBossSpawned &&
+          r.score - r.levelStartScore >= zone.bossAt &&
+          r.obstacles.length === 0
+        ) {
+          r.stageBossSpawned = true;
+          if (r.level === 4) r.gravityFlipUntil = r.frameCount + 150;
+          r.obstacles.push({
+            x: CANVAS_WIDTH + 50,
+            y: CANVAS_HEIGHT - 98,
+            width: 48,
+            height: 34,
+            type: 'boss',
+            label: zone.boss,
+            passed: false,
+          });
+        } else if (
+          (r.score - r.levelStartScore < zone.bossAt ||
+            (r.stageBossSpawned && !r.obstacles.some((obstacle) => obstacle.type === 'boss'))) &&
+          r.frameCount - r.lastSpawnTime > Math.max(70, 150 - r.speed * 8)
+        ) {
           const rand = Math.random();
           // Avoid spawning objects too close to each other
-          if (rand < 0.45) {
-            // Spawn Obstacle
-            const types: ('bear' | 'rug' | 'candle')[] = ['bear', 'rug', 'candle'];
-            const chosenType = types[Math.floor(Math.random() * types.length)];
-            const labels = { bear: 'BEAR FUD', rug: 'RUG PULL', candle: 'RED CANDLE' };
+          if (rand < 0.28) {
+            const hazard = zone.hazards[Math.floor(Math.random() * zone.hazards.length)];
             r.obstacles.push({
               x: CANVAS_WIDTH + 50,
-              y: chosenType === 'candle' ? CANVAS_HEIGHT - 120 : CANVAS_HEIGHT - 95, // candles float slightly higher or hang
-              width: chosenType === 'candle' ? 30 : 40,
-              height: chosenType === 'candle' ? 60 : 35,
-              type: chosenType,
-              label: labels[chosenType],
+              y: hazard.type === 'candle' ? CANVAS_HEIGHT - 120 : CANVAS_HEIGHT - 95,
+              width: hazard.type === 'candle' ? 30 : 40,
+              height: hazard.type === 'candle' ? 60 : 35,
+              type: hazard.type,
+              label: hazard.label,
               passed: false,
             });
-          } else if (rand < 0.8) {
-            // Spawn Collectible
-            const collectType = Math.random() > 0.3 ? 'coin' : 'meme';
-            r.collectibles.push({
+          } else if (r.level === 3 && rand < 0.38) {
+            r.obstacles.push({
               x: CANVAS_WIDTH + 50,
-              y: CANVAS_HEIGHT - 110 - Math.random() * 110, // vertical variance for jumping coins
-              width: 25,
-              height: 25,
-              type: collectType as 'coin' | 'meme',
-              label: collectType === 'coin' ? 'COIN' : 'WIF HAT',
-              collected: false,
-              pulseOffset: Math.random() * Math.PI * 2,
+              y: CANVAS_HEIGHT - 180 - Math.random() * 65,
+              width: 76,
+              height: 12,
+              type: 'platform',
+              label: 'GREEN CANDLE',
+              passed: false,
+              bornFrame: r.frameCount,
             });
+          } else if (rand < 0.999) {
+            const upgradeDrop = r.powerupDropCount % 7 === 6;
+            if (upgradeDrop) {
+              const upgradeIndex = Math.floor(r.powerupDropCount / 7) % UPGRADE_OPTIONS.length;
+              const upgrade = UPGRADE_OPTIONS[upgradeIndex];
+              r.collectibles.push({
+                x: CANVAS_WIDTH + 50,
+                y: CANVAS_HEIGHT - 110 - Math.random() * 110,
+                width: 34,
+                height: 34,
+                type: 'upgrade',
+                label: upgrade.label,
+                collected: false,
+                pulseOffset: Math.random() * Math.PI * 2,
+                upgradeId: upgrade.id,
+              });
+            } else {
+              const collectType = Math.random() > 0.03 ? 'coin' : 'meme';
+              const coinY = CANVAS_HEIGHT - 110 - Math.random() * 110;
+              const coinCount = collectType === 'coin' && (r.activeUpgrades.coinMultiplier ?? 0) > now ? 2 : 1;
+              for (let coin = 0; coin < coinCount; coin++) {
+                r.collectibles.push({
+                  x: CANVAS_WIDTH + 50 + coin * 30,
+                  y: coinY - (coin % 2 === 1 ? 12 : 0),
+                  width: 25,
+                  height: 25,
+                  type: collectType,
+                  label: collectType === 'coin'
+                    ? zone.collectibles[0]
+                    : zone.collectibles[1],
+                  collected: false,
+                  pulseOffset: Math.random() * Math.PI * 2,
+                });
+              }
+            }
+            r.powerupDropCount++;
           }
           r.lastSpawnTime = r.frameCount;
+        }
+
+        if (r.laserCooldown > 0) r.laserCooldown--;
+        if ((r.activeUpgrades.laserEyes ?? 0) > now && r.laserCooldown === 0) {
+          const target = r.obstacles.find((obstacle) =>
+            obstacle.type !== 'boss' && obstacle.x > 145 && obstacle.x < 520,
+          );
+          if (target) {
+            ctx.save();
+            ctx.strokeStyle = '#67e8f9';
+            ctx.shadowColor = '#67e8f9';
+            ctx.shadowBlur = 18;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(145, r.playerY + 25);
+            ctx.lineTo(target.x + target.width / 2, target.y + target.height / 2);
+            ctx.stroke();
+            ctx.restore();
+            target.x = -100;
+            r.laserCooldown = 120;
+          }
         }
 
         // Update & Render Obstacles
@@ -326,7 +827,35 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
 
           // Draw Obstacle
           ctx.save();
-          if (obs.type === 'bear') {
+          if (obs.type === 'platform') {
+            const candleIsRed = r.frameCount - (obs.bornFrame ?? r.frameCount) > 105;
+            ctx.shadowColor = candleIsRed ? '#fb7185' : '#34d399';
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = candleIsRed ? '#fb7185' : '#34d399';
+            ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = candleIsRed ? '#881337' : '#064e3b';
+            ctx.fillRect(obs.x + 4, obs.y + 3, obs.width - 8, 3);
+          } else if (obs.type === 'boss') {
+            const pulse = 0.65 + Math.sin(r.frameCount * 0.12) * 0.25;
+            ctx.shadowColor = '#fb7185';
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = `rgba(127, 29, 29, ${pulse})`;
+            ctx.beginPath();
+            ctx.roundRect(obs.x, obs.y, obs.width, obs.height, 9);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = '#f87171';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#fee2e2';
+            ctx.font = 'bold 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('FUD', obs.x + obs.width / 2, obs.y + 15);
+            ctx.font = 'bold 6px monospace';
+            ctx.fillStyle = '#fda4af';
+            ctx.fillText('RUG PULL', obs.x + obs.width / 2, obs.y + 26);
+          } else if (obs.type === 'bear') {
             // Draw Bear face (Red savage look)
             ctx.fillStyle = '#ef4444'; // Red-500
             ctx.beginPath();
@@ -349,15 +878,20 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
             ctx.lineWidth = 2;
             ctx.stroke();
           } else if (obs.type === 'rug') {
-            // Draw Rolled Rug Trap
-            ctx.fillStyle = '#991b1b'; // Red-800
-            ctx.fillRect(obs.x, obs.y + 10, obs.width, obs.height - 10);
-            
-            // Rug tassels
-            ctx.fillStyle = '#f59e0b'; // Gold tassels
-            ctx.fillRect(obs.x, obs.y + 8, 4, 4);
-            ctx.fillRect(obs.x + obs.width - 4, obs.y + 8, 4, 4);
-            ctx.fillRect(obs.x + obs.width / 2 - 2, obs.y + 8, 4, 4);
+            ctx.shadowColor = '#ef4444';
+            ctx.shadowBlur = 8;
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.moveTo(obs.x + obs.width / 2, obs.y);
+            ctx.lineTo(obs.x + obs.width - 5, obs.y + obs.height - 9);
+            ctx.lineTo(obs.x + obs.width / 2, obs.y + obs.height - 15);
+            ctx.lineTo(obs.x + 5, obs.y + obs.height - 9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(obs.x + obs.width / 2 - 2, obs.y + obs.height - 12, 4, 10);
+            ctx.fillRect(obs.x + obs.width / 2 - 7, obs.y + obs.height - 4, 14, 3);
           } else {
             // RED CANDLE candlestick
             ctx.strokeStyle = '#ef4444';
@@ -373,7 +907,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
           }
 
           // Render Label (Hype meme fonts)
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = obs.type === 'boss' ? '#fecaca' : '#ffffff';
           ctx.font = 'bold 8px monospace';
           ctx.textAlign = 'center';
           ctx.fillText(obs.label, obs.x + obs.width / 2, obs.y - 6);
@@ -386,12 +920,86 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
           const ph = 50;
 
           if (
+            obs.type === 'platform' &&
+            r.frameCount - (obs.bornFrame ?? r.frameCount) <= 105 &&
+            r.playerVelocityY >= 0 &&
+            px + pw > obs.x &&
+            px < obs.x + obs.width &&
+            py + ph <= obs.y + 8 &&
+            py + ph + r.playerVelocityY >= obs.y
+          ) {
+            r.playerY = obs.y - ph;
+            r.playerVelocityY = 0;
+            r.isJumping = false;
+            r.doubleJumpsLeft = 2;
+          }
+
+          if (
+            obs.type !== 'platform' &&
             px < obs.x + obs.width &&
             px + pw > obs.x &&
             py < obs.y + obs.height &&
-            py + ph > obs.y
+            py + ph > obs.y &&
+            r.frameCount >= r.invulnerableUntil &&
+            !obs.protectedHit
           ) {
-            handleGameOver();
+            if ((r.activeUpgrades.diamondHooves ?? 0) > now) {
+              obs.protectedHit = true;
+              for (let particle = 0; particle < 12; particle++) {
+                r.particles.push({
+                  x: px + pw / 2,
+                  y: py + ph / 2,
+                  vx: (Math.random() - 0.5) * 8,
+                  vy: (Math.random() - 0.5) * 8,
+                  size: 3 + Math.random() * 3,
+                  color: '#67e8f9',
+                  alpha: 1,
+                  decay: 0.04,
+                });
+              }
+            } else if (r.level === 5) {
+              r.score += 100;
+              if (obs.type === 'boss') {
+                r.bossDefeated = true;
+                r.level = 6;
+                r.levelStartScore = r.score;
+                r.stageBossSpawned = true;
+                setLevel(6);
+                unlockSupercycle();
+                showAchievementPopup('SUPERCYCLE UNLOCKED · CT RUNS WITH ANSEM & THE BULL');
+              }
+              r.obstacles.splice(i, 1);
+            } else {
+              r.lives--;
+              setLives(r.lives);
+              r.obstacles.splice(i, 1);
+              r.playerY = CANVAS_HEIGHT - 110;
+              r.playerVelocityY = 0;
+              r.isJumping = false;
+              r.doubleJumpsLeft = 2;
+              r.invulnerableUntil = r.frameCount + 90;
+              if (r.lives <= 0) {
+                finishRun();
+                return;
+              }
+            }
+          }
+
+          if (obs.x + obs.width < px && !obs.passed) {
+            obs.passed = true;
+            r.score += obs.type === 'boss' ? 250 : 50;
+            setScore(r.score);
+            if (obs.type === 'boss') {
+              if (r.level === 5) {
+                r.bossDefeated = true;
+                r.level = 6;
+                r.levelStartScore = r.score;
+                r.stageBossSpawned = true;
+                setLevel(6);
+                unlockSupercycle();
+                showAchievementPopup('SUPERCYCLE UNLOCKED · CT RUNS WITH ANSEM & THE BULL');
+              }
+            }
           }
 
           // Remove offscreen
@@ -407,29 +1015,49 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
 
           // Float animation
           const pulseY = Math.sin(r.frameCount * 0.1 + col.pulseOffset) * 4;
+          if (col.type === 'coin' && (r.activeUpgrades.magnet ?? 0) > now) {
+            const targetX = 125;
+            const targetY = r.playerY + 25;
+            const dx = targetX - (col.x + col.width / 2);
+            const dy = targetY - (col.y + col.height / 2);
+            const magnetRange = 190;
+            if (Math.hypot(dx, dy) < magnetRange) {
+              const pull = 0.12;
+              col.x += dx * pull;
+              col.y += dy * pull;
+            }
+          }
 
           // Draw Collectible
           ctx.save();
           if (col.type === 'coin') {
             // Arcade collectible only; it has no on-chain value.
-            ctx.fillStyle = '#fbbf24'; // amber-400
+            ctx.fillStyle = zoneAccent;
             ctx.beginPath();
             ctx.arc(col.x + col.width / 2, col.y + col.height / 2 + pulseY, col.width / 2, 0, Math.PI * 2);
             ctx.fill();
 
             // Inner gold star border
-            ctx.strokeStyle = '#d97706';
+            ctx.strokeStyle = '#ffffff88';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.arc(col.x + col.width / 2, col.y + col.height / 2 + pulseY, col.width / 3, 0, Math.PI * 2);
             ctx.stroke();
 
             // Dollar / Bull symbol
-            ctx.fillStyle = '#78350f'; // Dark amber
+            ctx.fillStyle = zone.background;
             ctx.font = 'bold 12px "Space Grotesk", sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText('$', col.x + col.width / 2, col.y + col.height / 2 + pulseY);
+          } else if (col.type === 'upgrade') {
+            const glow = 0.65 + Math.sin(r.frameCount * 0.14 + col.pulseOffset) * 0.2;
+            ctx.shadowColor = '#c084fc';
+            ctx.shadowBlur = 8 + glow * 8;
+            if (col.upgradeId) {
+              drawPowerupIcon(ctx, col.upgradeId, col.x + col.width / 2, col.y + col.height / 2 + pulseY);
+            }
+            ctx.shadowBlur = 0;
           } else {
             // Meme item (WIF pink hat on a green frog look)
             ctx.fillStyle = '#22c55e'; // Pepe Green
@@ -444,6 +1072,12 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
             ctx.arc(col.x + col.width / 2, col.y - 1 + pulseY, 6, Math.PI, 0);
             ctx.fill();
           }
+          ctx.save();
+          ctx.fillStyle = col.type === 'coin' ? '#fde68a' : col.type === 'upgrade' ? '#f5d0fe' : '#fbcfe8';
+          ctx.font = 'bold 7px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(col.label, col.x + col.width / 2, col.y - 5 + pulseY);
+          ctx.restore();
           ctx.restore();
 
           // Collision check
@@ -460,8 +1094,26 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
           ) {
             // Collect!
             if (soundOn) audio.playCoin();
-            r.coins += 1;
-            r.score += r.godBullMode ? 500 : 250; // High score bump on collection
+            if (col.type === 'upgrade' && col.upgradeId) {
+              const upgrade = UPGRADE_OPTIONS.find((option) => option.id === col.upgradeId);
+              if (upgrade) {
+                const expiresAt = Date.now() + upgrade.duration * 1000;
+                r.activeUpgrades[upgrade.id] = expiresAt;
+                setActivePowerups((current) => [
+                  ...current.filter((active) => active.id !== upgrade.id),
+                  {
+                    id: upgrade.id,
+                    name: upgrade.name,
+                    expiresAt,
+                    remainingSeconds: upgrade.duration,
+                  },
+                ]);
+                showAchievementPopup(`${upgrade.name.toUpperCase()} · ${upgrade.duration}s`);
+              }
+            } else if (col.type === 'coin') {
+              r.coins += 1;
+            }
+            r.score += r.godBullMode ? 500 : 250;
             setCoinsCollected(r.coins);
 
             // Spawn Particles
@@ -509,6 +1161,105 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       // --- Render Player (The Athletic Man & Spirit Bull Spirit Guide) ---
       const px = 100;
       const py = r.playerY;
+
+      if (gameState === 'playing' && (r.activeUpgrades.diamondHooves ?? 0) > now) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.9)';
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.09)';
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px + 64, py + 23, 78, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (gameState === 'playing' && r.level === 6) {
+        const crowdColors = [
+          { skin: '#9a6245', shirt: '#2563eb', pants: '#172554', hair: '#171717' },
+          { skin: '#e0ac83', shirt: '#16a34a', pants: '#292524', hair: '#422006' },
+          { skin: '#75452f', shirt: '#9333ea', pants: '#1e293b', hair: '#09090b' },
+          { skin: '#c98e69', shirt: '#ea580c', pants: '#334155', hair: '#292524' },
+          { skin: '#a66b4b', shirt: '#0891b2', pants: '#27272a', hair: '#18181b' },
+        ];
+        for (let follower = 0; follower < crowdColors.length; follower++) {
+          const x = 14 + follower * 18;
+          const y = py + 25 + Math.sin(r.frameCount * 0.45 + follower * 0.25) * (r.isJumping ? 1 : 1.5);
+          const stride = Math.sin(r.frameCount * 0.22 + follower * 0.35);
+          const person = crowdColors[follower];
+          ctx.save();
+          ctx.globalAlpha = 0.82;
+          ctx.translate(x, y);
+          ctx.scale(0.72, 0.72);
+          ctx.lineCap = 'round';
+
+          ctx.fillStyle = 'rgba(0,0,0,0.35)';
+          ctx.beginPath();
+          ctx.ellipse(0, 20, 9, 2.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = person.pants;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-2, 5);
+          ctx.lineTo(-3 + stride * 4, 15);
+          ctx.lineTo(-5 + stride * 5, 19);
+          ctx.moveTo(2, 5);
+          ctx.lineTo(3 - stride * 4, 15);
+          ctx.lineTo(5 - stride * 5, 19);
+          ctx.stroke();
+
+          ctx.strokeStyle = person.shirt;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-4, -5);
+          ctx.lineTo(-7 - stride * 3, 1);
+          ctx.lineTo(-5 - stride * 4, 5);
+          ctx.moveTo(4, -5);
+          ctx.lineTo(7 + stride * 3, 1);
+          ctx.lineTo(5 + stride * 4, 5);
+          ctx.stroke();
+
+          ctx.fillStyle = person.shirt;
+          ctx.beginPath();
+          ctx.roundRect(-5, -8, 10, 15, 3);
+          ctx.fill();
+          ctx.fillStyle = `${person.skin}`;
+          ctx.beginPath();
+          ctx.arc(0, -14, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = person.hair;
+          ctx.beginPath();
+          ctx.arc(-1, -17, 4.5, Math.PI, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(1, -15, 1.5, 1);
+          ctx.fillStyle = '#111827';
+          ctx.fillRect(2, -15, 0.8, 1);
+
+          ctx.fillStyle = 'rgba(9, 9, 11, 0.9)';
+          ctx.strokeStyle = person.shirt;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(-9, -29, 18, 9, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 7px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('CT', 0, -24.5);
+
+          ctx.fillStyle = person.shirt;
+          ctx.beginPath();
+          ctx.arc(-6 - stride * 3, 2, 1.5, 0, Math.PI * 2);
+          ctx.arc(6 + stride * 3, 2, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
 
       // Draw God Mode Trail Effects
       if (r.godBullMode) {
@@ -1152,7 +1903,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
     }
 
     return () => cancelAnimationFrame(animId);
-  }, [gameState, soundOn]);
+  }, [gameState, soundOn, profile, highScore]);
 
   // Export shareable PNG card
   const handleExportPNG = () => {
@@ -1239,95 +1990,40 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
     ctx.font = 'bold 28px "Space Grotesk", sans-serif';
     ctx.fillText(levelText, 60, 555);
 
-    // --- Draw mascot emblem on the right ---
+    // --- Draw the supplied Black Bull emblem on the right ---
     ctx.save();
-    ctx.translate(900, 315);
-    
-    // Large golden backing circle
-    const glow = ctx.createRadialGradient(0, 0, 50, 0, 0, 200);
-    glow.addColorStop(0, 'rgba(245,158,11,0.15)');
+    ctx.translate(920, 315);
+
+    const glow = ctx.createRadialGradient(0, 0, 40, 0, 0, 210);
+    glow.addColorStop(0, 'rgba(34,197,94,0.2)');
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(0, 0, 250, 0, Math.PI * 2);
     ctx.fill();
 
-    // Golden ring
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, 0, 160, 0, Math.PI * 2);
+    ctx.arc(0, 0, 170, 0, Math.PI * 2);
     ctx.stroke();
-
-    // Mascot Bull Face
-    ctx.fillStyle = '#18181b';
-    ctx.beginPath();
-    ctx.arc(0, 0, 90, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Snout
-    ctx.fillStyle = '#09090b';
-    ctx.beginPath();
-    ctx.ellipse(0, 35, 55, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Gold Horns
-    ctx.fillStyle = '#fbbf24';
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 4;
-
-    ctx.beginPath();
-    ctx.moveTo(-60, -60);
-    ctx.quadraticCurveTo(-150, -120, -120, -180);
-    ctx.quadraticCurveTo(-80, -120, -30, -70);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(60, -60);
-    ctx.quadraticCurveTo(150, -120, 120, -180);
-    ctx.quadraticCurveTo(80, -120, 30, -70);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Crown
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.moveTo(-45, -85);
-    ctx.lineTo(-65, -125);
-    ctx.lineTo(-25, -105);
-    ctx.lineTo(0, -140);
-    ctx.lineTo(25, -105);
-    ctx.lineTo(65, -125);
-    ctx.lineTo(45, -85);
-    ctx.closePath();
-    ctx.fill();
-
-    // Angry eyes
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.moveTo(-50, -35);
-    ctx.lineTo(-15, -20);
-    ctx.lineTo(-35, -5);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(50, -35);
-    ctx.lineTo(15, -20);
-    ctx.lineTo(35, -5);
-    ctx.closePath();
-    ctx.fill();
-
     ctx.restore();
 
-    // Download PNG
-    const link = document.createElement('a');
-    link.download = `theblackbull_${score}_pts.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    const downloadScorecard = () => {
+      const link = document.createElement('a');
+      link.download = `theblackbull_${score}_pts.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+    const bullImage = new Image();
+    bullImage.onload = () => {
+      ctx.drawImage(bullImage, 750, 145, 340, 340);
+      downloadScorecard();
+    };
+    bullImage.onerror = () => {
+      console.error('Failed to load the Black Bull scorecard emblem.');
+    };
+    bullImage.src = '/black-bull-emblem.png';
   };
 
   return (
@@ -1352,7 +2048,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       <div className="bg-zinc-950/80 border border-zinc-800 rounded-3xl overflow-hidden shadow-2xl" ref={containerRef}>
         {/* Game Stats Bar */}
         <div className="bg-zinc-900 px-6 py-4 flex flex-wrap items-center justify-between border-b border-zinc-800 gap-4">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
             <div className="flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-500" />
               <span className="text-xs font-mono text-zinc-400">High Score:</span>
@@ -1360,22 +2056,28 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
             </div>
             <div className="flex items-center gap-2">
               <Flame className="w-4 h-4 text-amber-500 animate-pulse" />
-              <span className="text-xs font-mono text-zinc-400">Coins:</span>
+              <span className="text-xs font-mono text-zinc-400">Run Coins:</span>
               <span className="text-sm font-mono font-bold text-amber-400">{coinsCollected}</span>
             </div>
             <div className="flex items-center gap-2 border-l border-zinc-850 pl-4">
-              <span className="text-xs font-mono text-zinc-400">Conviction Score:</span>
+              <span className="text-xs font-mono text-zinc-400">Run Conviction:</span>
               <span className="text-sm font-mono font-extrabold text-white">{score}</span>
             </div>
+            <div className="flex items-center gap-2 border-l border-zinc-850 pl-4">
+              <span className="text-xs font-mono text-zinc-400">Level:</span>
+              <span className="text-sm font-mono font-bold" style={{ color: LEVELS[level - 1].accent }}>
+                {level} · {LEVELS[level - 1].name}
+              </span>
+            </div>
             {gameState === 'playing' && (
-              <div className="flex items-center gap-2">
-                <span className="inline-flex w-2 h-2 rounded-full bg-green-500 animate-ping" />
-                <span className="text-xs font-mono text-zinc-400">Level:</span>
-                <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${
-                  level === 3 ? 'bg-amber-500 text-black animate-pulse' : 'bg-zinc-800 text-white'
-                }`}>
-                  {level === 3 ? '⚡ GOD BULL MODE' : level === 2 ? '🔥 HYPE MODE' : 'Level 1'}
-                </span>
+              <div className="flex items-center gap-1.5 border-l border-zinc-850 pl-4" aria-label={`${lives} lives remaining`}>
+                <span className="mr-1 text-[10px] font-mono text-zinc-400">LIVES</span>
+                {[0, 1, 2].map((life) => (
+                  <Heart
+                    key={life}
+                    className={`h-4 w-4 ${life < lives ? 'fill-rose-500 text-rose-500' : 'text-zinc-700'}`}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -1413,6 +2115,16 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
             aria-label="Black Bull arcade. Tap or click to jump while playing."
           />
 
+          {gameState === 'playing' && achievementPopup && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-none absolute left-1/2 top-5 -translate-x-1/2 rounded-xl border border-amber-300/60 bg-black/85 px-5 py-3 text-center font-mono text-xs font-black text-amber-200 shadow-[0_0_30px_rgba(251,191,36,0.3)] sm:top-8 sm:px-8 sm:py-4 sm:text-base"
+            >
+              {achievementPopup}
+            </div>
+          )}
+
           {/* Idle screen overlay */}
           {gameState === 'idle' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/85 p-3 text-center backdrop-blur-sm sm:p-6">
@@ -1423,7 +2135,8 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               >
                 <h3 className="font-display text-xl font-black text-white sm:text-2xl">READY TO RUN?</h3>
                 <p className="font-mono text-[10px] text-zinc-300 sm:text-xs">
-                  Tap or click to jump. Tap again in the air for a double jump.
+                  Start in The Trenches. Build Conviction and collect arcade coins to advance through the zones. You have three lives; the third crash ends the run and resets you to Level 1.
+                  Tap or click to jump; tap again in the air for a double jump.
                 </p>
                 <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
                   <input
@@ -1457,13 +2170,13 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               >
                 <div className="space-y-1.5">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 sm:text-xs">
-                    RUN COMPLETE
+                    RUN OVER · BANKED {coinsCollected * COIN_VALUE} ARCADE CREDITS
                   </p>
                   <h2 className="text-[clamp(1.7rem,6vw,3.25rem)] font-display font-black uppercase leading-[0.95] tracking-tight text-white">
                     You crashed.
                   </h2>
                   <p className="text-sm font-semibold leading-relaxed text-amber-300 sm:text-lg">
-                    Ansem and Black Bull survived. Keep trying.
+                    Ansem and Black Bull survived. Three crashes used — your next run starts at Level 1.
                   </p>
                 </div>
 
@@ -1479,7 +2192,20 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               </motion.div>
             </div>
           )}
+
         </div>
+        {gameState === 'playing' && activePowerups.length > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-zinc-800 bg-zinc-950/90 px-3 py-2">
+            {activePowerups.map((powerup) => (
+              <span
+                key={powerup.id}
+                className="rounded-full border border-fuchsia-400/40 bg-fuchsia-400/10 px-3 py-1 font-mono text-[10px] font-bold text-fuchsia-200"
+              >
+                {powerup.name.toUpperCase()} · {powerup.remainingSeconds}s
+              </span>
+            ))}
+          </div>
+        )}
         {gameState === 'playing' && (
           <div className="border-t border-zinc-800 bg-zinc-900/80 p-3 sm:hidden">
             <button
@@ -1495,6 +2221,15 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               TAP TO JUMP
             </button>
             <p className="mt-2 text-center font-mono text-[10px] text-zinc-500">Tap again in the air to double jump</p>
+          </div>
+        )}
+        {gameState !== 'playing' && (
+          <div className="flex flex-col gap-3 border-t border-zinc-800 bg-zinc-950/90 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="font-mono text-[10px] text-zinc-400">
+              Bank: <span className="font-bold text-amber-300">{profile.coins.toLocaleString()}</span> arcade credits
+              <span className="ml-2 text-zinc-600">· no token value</span>
+            </div>
+            <p className="font-mono text-[10px] text-zinc-500">Collect glowing upgrade drops during a run to activate temporary boosts.</p>
           </div>
         )}
       </div>

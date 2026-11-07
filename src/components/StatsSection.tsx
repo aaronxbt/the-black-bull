@@ -120,98 +120,42 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
     ctx.font = 'bold 28px "Space Grotesk", sans-serif';
     ctx.fillText(levelText, 400, 540);
 
-    // --- Draw mascot emblem on the right ---
+    // --- Draw the supplied Black Bull emblem on the right ---
     ctx.save();
     ctx.translate(920, 315);
-    
-    // Large golden backing circle
-    const glow = ctx.createRadialGradient(0, 0, 50, 0, 0, 200);
-    glow.addColorStop(0, 'rgba(245,158,11,0.18)');
+
+    const glow = ctx.createRadialGradient(0, 0, 40, 0, 0, 210);
+    glow.addColorStop(0, 'rgba(34,197,94,0.2)');
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(0, 0, 250, 0, Math.PI * 2);
     ctx.fill();
 
-    // Golden ring
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, 0, 160, 0, Math.PI * 2);
+    ctx.arc(0, 0, 170, 0, Math.PI * 2);
     ctx.stroke();
-
-    // Mascot Bull Face
-    ctx.fillStyle = '#18181b';
-    ctx.beginPath();
-    ctx.arc(0, 0, 90, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Snout
-    ctx.fillStyle = '#09090b';
-    ctx.beginPath();
-    ctx.ellipse(0, 35, 55, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Gold Horns
-    ctx.fillStyle = '#fbbf24';
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 4;
-
-    ctx.beginPath();
-    ctx.moveTo(-60, -60);
-    ctx.quadraticCurveTo(-150, -120, -120, -180);
-    ctx.quadraticCurveTo(-80, -120, -30, -70);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(60, -60);
-    ctx.quadraticCurveTo(150, -120, 120, -180);
-    ctx.quadraticCurveTo(80, -120, 30, -70);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Crown
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.moveTo(-45, -85);
-    ctx.lineTo(-65, -125);
-    ctx.lineTo(-25, -105);
-    ctx.lineTo(0, -140);
-    ctx.lineTo(25, -105);
-    ctx.lineTo(65, -125);
-    ctx.lineTo(45, -85);
-    ctx.closePath();
-    ctx.fill();
-
-    // Angry eyes
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.moveTo(-50, -35);
-    ctx.lineTo(-15, -20);
-    ctx.lineTo(-35, -5);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(50, -35);
-    ctx.lineTo(15, -20);
-    ctx.lineTo(35, -5);
-    ctx.closePath();
-    ctx.fill();
-
     ctx.restore();
 
-    if (shouldDownload) {
+    const downloadScorecard = () => {
+      if (!shouldDownload) return;
       const link = document.createElement('a');
       link.download = `theblackbull_${result.playerName}_${result.score}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
-    }
-
-    return canvas.toDataURL('image/png');
+    };
+    const bullImage = new Image();
+    bullImage.onload = () => {
+      ctx.drawImage(bullImage, 750, 145, 340, 340);
+      downloadScorecard();
+    };
+    bullImage.onerror = () => {
+      console.error('Failed to load the Black Bull scorecard emblem.');
+      downloadScorecard();
+    };
+    bullImage.src = '/black-bull-emblem.png';
   };
 
   const handleTwitterShare = (result: ArcadeGameResult) => {

@@ -9,6 +9,7 @@ interface TokenOverview {
   marketCap: number | null;
   volume24h: number | null;
   source: string;
+  pairAddress: string | null;
 }
 
 let tokenCache: { data: TokenOverview; timestamp: number } | null = null;
@@ -28,6 +29,7 @@ function readOverview(data: Record<string, unknown>, source: string): TokenOverv
     marketCap: readNumber(data.mc),
     volume24h: readNumber(data.v24hUSD) ?? readNumber(data.v24h),
     source,
+    pairAddress: null,
   };
 }
 
@@ -36,6 +38,46 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   if (tokenCache && Date.now() - tokenCache.timestamp < CACHE_TTL) {
     return NextResponse.json(tokenCache.data);
+  }
+
+  let dexOverview: TokenOverview | null = null;
+  try {
+    const response = await fetch(
+      `https://api.dexscreener.com/latest/dex/tokens/${TOKEN_MINT}`,
+      { signal: AbortSignal.timeout(8000) },
+    );
+    if (response.ok) {
+      const result = (await response.json()) as {
+        pairs?: Array<{
+          chainId?: string;
+          pairAddress?: string;
+          baseToken?: { address?: string };
+          priceUsd?: string;
+          priceChange?: { h24?: number };
+          marketCap?: number;
+          volume?: { h24?: number };
+          liquidity?: { usd?: number };
+        }>;
+      };
+      const pair = result.pairs
+        ?.filter((candidate) =>
+          candidate.chainId === 'solana' && candidate.baseToken?.address === TOKEN_MINT,
+        )
+        .sort((left, right) => (right.liquidity?.usd ?? 0) - (left.liquidity?.usd ?? 0))[0];
+      const price = readNumber(pair?.priceUsd);
+      if (pair && price !== null && price > 0) {
+        dexOverview = {
+          price,
+          change24h: readNumber(pair.priceChange?.h24),
+          marketCap: readNumber(pair.marketCap),
+          volume24h: readNumber(pair.volume?.h24),
+          source: 'DexScreener',
+          pairAddress: typeof pair.pairAddress === 'string' ? pair.pairAddress : null,
+        };
+      }
+    }
+  } catch {
+    console.warn('DexScreener market data unavailable.');
   }
 
   const respondAndCache = (data: TokenOverview) => {
@@ -65,7 +107,12 @@ export async function GET() {
         };
         if (result.success && result.data) {
           const overview = readOverview(result.data, 'Birdeye');
-          if (overview) return respondAndCache(overview);
+          if (overview) {
+            return respondAndCache({
+              ...overview,
+              pairAddress: dexOverview?.pairAddress ?? null,
+            });
+          }
         }
       }
     } catch {
@@ -73,40 +120,7 @@ export async function GET() {
     }
   }
 
-  try {
-    const response = await fetch(
-      `https://api.dexscreener.com/latest/dex/tokens/${TOKEN_MINT}`,
-      { signal: AbortSignal.timeout(8000) },
-    );
-    if (response.ok) {
-      const result = (await response.json()) as {
-        pairs?: Array<{
-          chainId?: string;
-          baseToken?: { address?: string };
-          priceUsd?: string;
-          priceChange?: { h24?: number };
-          marketCap?: number;
-          volume?: { h24?: number };
-        }>;
-      };
-      const pair = result.pairs?.find(
-        (candidate) =>
-          candidate.chainId === 'solana' && candidate.baseToken?.address === TOKEN_MINT,
-      );
-      const price = readNumber(pair?.priceUsd);
-      if (pair && price !== null && price > 0) {
-        return respondAndCache({
-          price,
-          change24h: readNumber(pair.priceChange?.h24),
-          marketCap: readNumber(pair.marketCap),
-          volume24h: readNumber(pair.volume?.h24),
-          source: 'DexScreener',
-        });
-      }
-    }
-  } catch {
-    console.warn('DexScreener market data unavailable.');
-  }
+  if (dexOverview) return respondAndCache(dexOverview);
 
   if (tokenCache) {
     return NextResponse.json({ ...tokenCache.data, stale: true });
