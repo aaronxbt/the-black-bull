@@ -1,3 +1,5 @@
+"use client";
+
 import { AlertCircle, Check, Copy, ExternalLink, Search, Shield, Wallet } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { motion } from 'motion/react';

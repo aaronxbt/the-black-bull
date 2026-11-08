@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, CirclePlay, Radio, Shield } from 'lucide-react';
+import { ArrowUpRight, Radio, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 
 const TOKEN_ADDRESS = '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump';
@@ -25,16 +25,6 @@ export default function LandingPage() {
           <p className="hero-description">
             A home for the $ANSEM community,
           </p>
-          <div className="hero-actions">
-            <a className="button-primary" href="#minigame-container">
-              <CirclePlay size={18} />
-              Play the arcade
-            </a>
-            <a className="button-secondary" href="#market-watch">
-              Explore token data
-              <ArrowDown size={16} />
-            </a>
-          </div>
           <div className="hero-safety">
             <Shield size={16} />
             <span>Read-only tools. No wallet connection or transaction signing.</span>

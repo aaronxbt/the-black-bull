@@ -16,14 +16,13 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { ArcadeGameResult } from '../types';
-import LivePriceWidget from './LivePriceWidget';
 
-interface StatsSectionProps {
+interface ArcadeHistorySectionProps {
   arcadeHistory: ArcadeGameResult[];
   allTimeHigh: number;
 }
 
-export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectionProps) {
+export default function ArcadeHistorySection({ arcadeHistory, allTimeHigh }: ArcadeHistorySectionProps) {
   const formatDate = (timestamp: number) => {
     return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
@@ -166,20 +165,20 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto py-8 px-4" id="stats-section">
+    <div className="mx-auto w-full max-w-7xl px-4 py-10 md:px-10" id="arcade-history">
       <div className="text-center mb-8">
         <h2 className="text-3xl md:text-4xl font-display font-black text-white tracking-tight uppercase">
-          $ANSEM Chart & Your Arcade History
+          Your Arcade Records
         </h2>
         <p className="text-sm text-zinc-400 mt-2 max-w-md mx-auto leading-relaxed">
-          $ANSEM Chart is third-party and may be delayed. <br/>Arcade records are stored only on your App/Browser.
+          Personal high score and recent runs, saved locally in this browser.
         </p>
       </div>
 
       {/* Arcade Personal History & Achievement Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
+      <div className="grid grid-cols-1 gap-6 mt-8 lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.8fr)]">
         {/* Personal Records summary */}
-        <div className="lg:col-span-1 bg-zinc-950/80 border border-zinc-900 rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden shadow-xl">
+        <div className="bg-zinc-950/80 border border-zinc-900 rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden shadow-xl">
           <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
             <Trophy className="w-32 h-32 text-amber-500" />
           </div>
@@ -232,7 +231,7 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
               </button>
             ) : (
               <a
-                href="#minigame-container"
+                href="/arcade#minigame-container"
                 className="w-full py-3 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-xs font-mono font-bold rounded-xl uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
               >
                 <Sword className="w-3.5 h-3.5 text-amber-500" />
@@ -242,13 +241,8 @@ export default function StatsSection({ arcadeHistory, allTimeHigh }: StatsSectio
           </div>
         </div>
 
-        {/* Live Ticker Side Widget */}
-        <div className="lg:col-span-1">
-          <LivePriceWidget />
-        </div>
-
         {/* History / Attempts list */}
-        <div className="lg:col-span-1 bg-zinc-950/80 border border-zinc-900 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
+        <div className="min-w-0 bg-zinc-950/80 border border-zinc-900 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
           <div>
             <div className="flex items-center justify-between mb-4 pb-2 border-b border-zinc-900">
               <div className="flex items-center gap-2">

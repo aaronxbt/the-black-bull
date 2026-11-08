@@ -1,5 +1,10 @@
-import App from '../src/App';
+import HomePage from '../src/components/HomePage';
+import SiteLayout from '../src/components/SiteLayout';
 
 export default function Page() {
-  return <App />;
+  return (
+    <SiteLayout showNavigation={false}>
+      <HomePage />
+    </SiteLayout>
+  );
 }

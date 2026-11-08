@@ -11,7 +11,12 @@ export default function LivePriceWidget() {
         }
         @media (min-width: 1400px) {
           #dexscreener-embed {
-            padding-bottom: 65%;
+            padding-bottom: 68%;
+          }
+        }
+        @media (min-width: 768px) and (max-width: 1399px) {
+          #dexscreener-embed {
+            padding-bottom: 75%;
           }
         }
         #dexscreener-embed iframe {

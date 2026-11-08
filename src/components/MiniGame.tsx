@@ -89,7 +89,7 @@ type ActivePowerup = { id: ArcadeUpgrade; name: string; expiresAt: number; remai
 
 const PROFILE_KEY = 'theblackbull_arcade_profile';
 const PLAYER_NAME_KEY = 'theblackbull_player_name';
-const COIN_VALUE = 1000;
+const COIN_VALUE = 500;
 const UPGRADE_OPTIONS: Array<{ id: ArcadeUpgrade; name: string; label: string; duration: number }> = [
   { id: 'shield', name: 'SHIELD', label: 'SHIELD', duration: 20 },
   { id: 'laserEyes', name: 'Laser Eyes', label: 'LASER EYES', duration: 10 },
@@ -216,7 +216,7 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'rug', label: 'RUG PULL' }, { type: 'bear', label: 'JEET' }, { type: 'candle', label: 'SELL ALL' }],
     collectibles: ['ANSEM', 'CONVICTION'],
     boss: 'THE DEV WHO SNEEZED',
-    bossAt: 700,
+    bossAt: 3000,
     unlockConviction: 0,
     unlockCoins: 0,
   },
@@ -229,9 +229,9 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'candle', label: 'FUD WALL' }, { type: 'bear', label: 'FAKE ALPHA' }, { type: 'rug', label: 'ENGAGEMENT BAIT' }],
     collectibles: ['ANSEM', 'RETWEET'],
     boss: 'THE ENGAGEMENT BAITER',
-    bossAt: 900,
-    unlockConviction: 1500,
-    unlockCoins: 5000,
+    bossAt: 6000,
+    unlockConviction: 20000,
+    unlockCoins: 100000,
   },
   {
     id: 3,
@@ -242,9 +242,9 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'candle', label: 'LIQUIDATION' }, { type: 'bear', label: 'MEV BOT' }, { type: 'rug', label: 'SANDWICH' }],
     collectibles: ['ANSEM', 'GREEN CANDLE'],
     boss: 'THE SANDWICH BOT',
-    bossAt: 1800,
-    unlockConviction: 4000,
-    unlockCoins: 20000,
+    bossAt: 10000,
+    unlockConviction: 75000,
+    unlockCoins: 400000,
   },
   {
     id: 4,
@@ -255,9 +255,9 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'candle', label: 'SECURITY LASER' }, { type: 'bear', label: 'INSIDER' }, { type: 'rug', label: 'LIQUIDITY TRAP' }],
     collectibles: ['ANSEM', 'LISTING STAMP'],
     boss: 'THE MARKET MANIPULATOR',
-    bossAt: 3500,
-    unlockConviction: 9000,
-    unlockCoins: 50000,
+    bossAt: 15000,
+    unlockConviction: 250000,
+    unlockCoins: 1200000,
   },
   {
     id: 5,
@@ -268,9 +268,9 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'candle', label: 'LIQUIDATION VOID' }, { type: 'bear', label: 'SHORT SELLER' }, { type: 'rug', label: 'ORBITAL DEBRIS' }],
     collectibles: ['ANSEM', 'LP FEE'],
     boss: 'THE SHORT-SQUEEZE SWARM',
-    bossAt: 6000,
-    unlockConviction: 20000,
-    unlockCoins: 150000,
+    bossAt: 20000,
+    unlockConviction: 600000,
+    unlockCoins: 3000000,
   },
   {
     id: 6,
@@ -427,6 +427,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
     bgOffset: 0,
     frameCount: 0,
     lastSpawnTime: 0,
+    lastCoinSpawnTime: 0,
     levelStartScore: 0,
     gravityFlipUntil: 0,
     lives: 3,
@@ -510,6 +511,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       bgOffset: 0,
       frameCount: 0,
       lastSpawnTime: 0,
+      lastCoinSpawnTime: 0,
       levelStartScore: 0,
       gravityFlipUntil: 0,
       lives: 3,
@@ -818,38 +820,42 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
                 pulseOffset: Math.random() * Math.PI * 2,
                 upgradeId: upgrade.id,
               });
-            } else {
-              const collectType = Math.random() > 0.01 ? 'coin' : 'meme';
-              const coinY = CANVAS_HEIGHT - 110 - Math.random() * 110;
-              const coinCount = collectType === 'coin'
-                ? 7 + Math.floor((r.level - 1) / 2)
-                : 1;
-              const formation = Math.floor(Math.random() * 4);
-              for (let coin = 0; coin < coinCount; coin++) {
-                const progress = coin / Math.max(1, coinCount - 1);
-                const offsetY = formation === 0
-                  ? 0
-                  : formation === 1
-                    ? Math.sin(coin * 0.9) * 20
-                    : formation === 2
-                      ? -Math.sin(progress * Math.PI) * 42
-                      : (progress - 0.5) * 44;
-                r.collectibles.push({
-                  x: CANVAS_WIDTH + 50 + coin * 30,
-                  y: coinY + offsetY,
-                  width: 25,
-                  height: 25,
-                  type: collectType,
-                  label: collectType === 'coin'
-                    ? zone.collectibles[0]
-                    : zone.collectibles[1],
-                  collected: false,
-                  pulseOffset: Math.random() * Math.PI * 2,
-                });
-              }
+            } else if (Math.random() < 0.01) {
+              r.collectibles.push({
+                x: CANVAS_WIDTH + 50,
+                y: CANVAS_HEIGHT - 110 - Math.random() * 110,
+                width: 25,
+                height: 25,
+                type: 'meme',
+                label: zone.collectibles[1],
+                collected: false,
+                pulseOffset: Math.random() * Math.PI * 2,
+              });
             }
           }
           r.lastSpawnTime = r.frameCount;
+        }
+
+        const activeCoinMultiplier = ([
+          ['coinMultiplier8x', 8],
+          ['coinMultiplier4x', 4],
+          ['coinMultiplier2x', 2],
+        ] as const).find(([upgradeId]) => (r.activeUpgrades[upgradeId] ?? 0) > now)?.[1] ?? 1;
+        if (r.frameCount - r.lastCoinSpawnTime >= 14) {
+          const coinY = CANVAS_HEIGHT - 110 - Math.random() * 110;
+          for (let coin = 0; coin < activeCoinMultiplier; coin++) {
+            r.collectibles.push({
+              x: CANVAS_WIDTH + 50 + coin * 22,
+              y: coinY,
+              width: 18,
+              height: 18,
+              type: 'coin',
+              label: zone.collectibles[0],
+              collected: false,
+              pulseOffset: Math.random() * Math.PI * 2,
+            });
+          }
+          r.lastCoinSpawnTime = r.frameCount;
         }
 
         if (r.laserCooldown > 0) r.laserCooldown--;
@@ -1192,12 +1198,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
                 }
               }
             } else if (col.type === 'coin') {
-              const coinMultiplier = ([
-                ['coinMultiplier8x', 8],
-                ['coinMultiplier4x', 4],
-                ['coinMultiplier2x', 2],
-              ] as const).find(([upgradeId]) => (r.activeUpgrades[upgradeId] ?? 0) > Date.now())?.[1] ?? 1;
-              r.coins += coinMultiplier;
+              r.coins += 1;
             }
             r.score += r.godBullMode ? 500 : 250;
             setCoinsCollected(r.coins);
@@ -2267,7 +2268,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         </div>
 
         {/* Canvas & Overlay Stage */}
-        <div className="relative w-full aspect-[2/1] min-h-[220px] bg-black select-none sm:min-h-0">
+        <div className="relative w-full aspect-[3/2] min-h-[260px] bg-black select-none sm:aspect-[2/1] sm:min-h-0">
           <canvas
             ref={canvasRef}
             width={CANVAS_WIDTH}
@@ -2292,30 +2293,29 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
 
           {/* Idle screen overlay */}
           {gameState === 'idle' && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/85 p-3 text-center backdrop-blur-sm sm:p-6">
+            <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto bg-black/85 px-3 py-2 text-center backdrop-blur-sm sm:p-6">
               <motion.div
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="w-full max-w-md space-y-3 sm:space-y-5"
+                className="my-auto w-full max-w-sm space-y-2 sm:max-w-md sm:space-y-5"
               >
-                <h3 className="font-display text-xl font-black text-white sm:text-2xl">READY TO RUN?</h3>
-                <p className="font-mono text-[10px] text-zinc-300 sm:text-xs">
-                  Input your username and Click Play to Start The Trenches. <br/>Build Conviction and collect arcade $ANSEM to level-up <br/>You have three lives, when the third crash the run is over.
-                  Tap or click to jump, tap or click again in the air for a double jump.
+                <h3 className="font-display text-lg font-black text-white sm:text-2xl">READY TO RUN?</h3>
+                <p className="mx-auto max-w-xs font-mono text-[9px] leading-relaxed text-zinc-300 sm:max-w-none sm:text-xs">
+                  Enter your name, collect arcade $ANSEM, and survive with three lives. Tap or click to jump; tap again to double-jump.
                 </p>
-                <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
+                <div className="mx-auto flex w-full max-w-xs flex-col items-center justify-center gap-2 sm:max-w-none sm:flex-row sm:gap-3">
                   <input
                     type="text"
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value.substring(0, 16))}
                     disabled={playerNameLocked}
                     placeholder="Enter Bull Tag"
-                    className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-center font-mono text-sm text-white outline-none focus:border-amber-500/50 sm:w-auto"
+                    className="min-h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-center font-mono text-xs text-white outline-none focus:border-amber-500/50 sm:min-h-11 sm:w-auto sm:px-4 sm:text-sm"
                   />
                   <button
                     onClick={startGame}
                     disabled={!playerName.trim() && !playerNameLocked}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-2.5 text-sm font-black text-black shadow-[0_4px_15px_rgba(245,158,11,0.25)] transition-all hover:bg-amber-400 sm:w-auto"
+                    className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2 text-xs font-black text-black shadow-[0_4px_15px_rgba(245,158,11,0.25)] transition-all hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-11 sm:w-auto sm:px-6 sm:py-2.5 sm:text-sm"
                   >
                     <Play className="w-4 h-4 fill-black" />
                     PLAY NOW
@@ -2336,8 +2336,8 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
                 aria-live="polite"
               >
                 <div className="space-y-1.5">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-amber-400 sm:text-xs">
-                    RUN OVER · BAGGED {coinsCollected * COIN_VALUE} ARCADE $ANSEM
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-amber-400 sm:text-xs sm:tracking-[0.2em]">
+                    RUN OVER · {coinsCollected} COINS COLLECTED · BAGGED {(coinsCollected * COIN_VALUE).toLocaleString()} ARCADE $ANSEM
                   </p>
                   <h2 className="text-[clamp(1.7rem,6vw,3.25rem)] font-display font-black uppercase leading-[0.95] tracking-tight text-white">
                     You crashed.
