@@ -75,16 +75,29 @@ interface ArcadeProfile {
   supercycleUnlocked: boolean;
 }
 
-type ArcadeUpgrade = 'diamondHooves' | 'laserEyes' | 'magnet' | 'coinMultiplier' | 'jetpack' | 'speedBoost';
+type ArcadeUpgrade =
+  | 'shield'
+  | 'laserEyes'
+  | 'magnet'
+  | 'coinMultiplier2x'
+  | 'coinMultiplier4x'
+  | 'coinMultiplier8x'
+  | 'energyBoost'
+  | 'jetpack'
+  | 'speedBoost';
 type ActivePowerup = { id: ArcadeUpgrade; name: string; expiresAt: number; remainingSeconds: number };
 
 const PROFILE_KEY = 'theblackbull_arcade_profile';
+const PLAYER_NAME_KEY = 'theblackbull_player_name';
 const COIN_VALUE = 1000;
 const UPGRADE_OPTIONS: Array<{ id: ArcadeUpgrade; name: string; label: string; duration: number }> = [
-  { id: 'diamondHooves', name: 'Diamond Hooves', label: 'SHIELD', duration: 20 },
+  { id: 'shield', name: 'SHIELD', label: 'SHIELD', duration: 20 },
   { id: 'laserEyes', name: 'Laser Eyes', label: 'LASER EYES', duration: 10 },
   { id: 'magnet', name: 'Coin Magnet', label: 'MAGNET', duration: 30 },
-  { id: 'coinMultiplier', name: 'Coin Multiplier', label: '2X COINS', duration: 20 },
+  { id: 'coinMultiplier2x', name: '2X Coin Multiplier', label: '2X COINS', duration: 20 },
+  { id: 'coinMultiplier4x', name: '4X Coin Multiplier', label: '4X COINS', duration: 20 },
+  { id: 'coinMultiplier8x', name: '8X Coin Multiplier', label: '8X COINS', duration: 20 },
+  { id: 'energyBoost', name: 'Energy Boost', label: 'ENERGY', duration: 0 },
   { id: 'jetpack', name: 'Jetpack', label: 'JETPACK', duration: 15 },
   { id: 'speedBoost', name: 'Speed Boost', label: 'SPEED', duration: 10 },
 ];
@@ -103,7 +116,7 @@ function drawPowerupIcon(
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  if (upgrade === 'diamondHooves') {
+  if (upgrade === 'shield') {
     ctx.beginPath();
     ctx.moveTo(0, -9);
     ctx.lineTo(8, -6);
@@ -112,6 +125,14 @@ function drawPowerupIcon(
     ctx.quadraticCurveTo(-5, 8, -7, 3);
     ctx.lineTo(-8, -6);
     ctx.closePath();
+    ctx.stroke();
+  } else if (upgrade === 'energyBoost') {
+    ctx.beginPath();
+    ctx.moveTo(0, 9);
+    ctx.bezierCurveTo(-3, 6, -9, 2, -9, -3);
+    ctx.bezierCurveTo(-9, -9, -2, -10, 0, -5);
+    ctx.bezierCurveTo(2, -10, 9, -9, 9, -3);
+    ctx.bezierCurveTo(9, 2, 3, 6, 0, 9);
     ctx.stroke();
   } else if (upgrade === 'laserEyes') {
     ctx.beginPath();
@@ -143,14 +164,15 @@ function drawPowerupIcon(
     ctx.stroke();
     ctx.fillRect(-9, -9, 5, 4);
     ctx.fillRect(4, -9, 5, 4);
-  } else if (upgrade === 'coinMultiplier') {
+  } else if (upgrade.startsWith('coinMultiplier')) {
+    const multiplier = upgrade.slice('coinMultiplier'.length);
     ctx.beginPath();
     ctx.arc(-4, 0, 7, 0, Math.PI * 2);
     ctx.stroke();
     ctx.font = '900 9px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('2×', 7, 0);
+    ctx.fillText(multiplier, 7, 0);
   } else if (upgrade === 'jetpack') {
     ctx.beginPath();
     ctx.roundRect(-5, -8, 10, 14, 2);
@@ -194,7 +216,7 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'rug', label: 'RUG PULL' }, { type: 'bear', label: 'JEET' }, { type: 'candle', label: 'SELL ALL' }],
     collectibles: ['ANSEM', 'CONVICTION'],
     boss: 'THE DEV WHO SNEEZED',
-    bossAt: 450,
+    bossAt: 700,
     unlockConviction: 0,
     unlockCoins: 0,
   },
@@ -207,9 +229,9 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'candle', label: 'FUD WALL' }, { type: 'bear', label: 'FAKE ALPHA' }, { type: 'rug', label: 'ENGAGEMENT BAIT' }],
     collectibles: ['ANSEM', 'RETWEET'],
     boss: 'THE ENGAGEMENT BAITER',
-    bossAt: 450,
-    unlockConviction: 500,
-    unlockCoins: 1000,
+    bossAt: 900,
+    unlockConviction: 1500,
+    unlockCoins: 5000,
   },
   {
     id: 3,
@@ -220,9 +242,9 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'candle', label: 'LIQUIDATION' }, { type: 'bear', label: 'MEV BOT' }, { type: 'rug', label: 'SANDWICH' }],
     collectibles: ['ANSEM', 'GREEN CANDLE'],
     boss: 'THE SANDWICH BOT',
-    bossAt: 1200,
-    unlockConviction: 1000,
-    unlockCoins: 5000,
+    bossAt: 1800,
+    unlockConviction: 4000,
+    unlockCoins: 20000,
   },
   {
     id: 4,
@@ -234,8 +256,8 @@ const LEVELS: ArcadeLevel[] = [
     collectibles: ['ANSEM', 'LISTING STAMP'],
     boss: 'THE MARKET MANIPULATOR',
     bossAt: 3500,
-    unlockConviction: 2500,
-    unlockCoins: 20000,
+    unlockConviction: 9000,
+    unlockCoins: 50000,
   },
   {
     id: 5,
@@ -246,9 +268,9 @@ const LEVELS: ArcadeLevel[] = [
     hazards: [{ type: 'candle', label: 'LIQUIDATION VOID' }, { type: 'bear', label: 'SHORT SELLER' }, { type: 'rug', label: 'ORBITAL DEBRIS' }],
     collectibles: ['ANSEM', 'LP FEE'],
     boss: 'THE SHORT-SQUEEZE SWARM',
-    bossAt: 3500,
-    unlockConviction: 10000,
-    unlockCoins: 100000,
+    bossAt: 6000,
+    unlockConviction: 20000,
+    unlockCoins: 150000,
   },
   {
     id: 6,
@@ -300,7 +322,8 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
   const [highScore, setHighScore] = useState(0);
   const [musicOn, setMusicOn] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
-  const [playerName, setPlayerName] = useState('INPUT YOUR USERNAME');
+  const [playerName, setPlayerName] = useState('');
+  const [playerNameLocked, setPlayerNameLocked] = useState(false);
   const [profile, setProfile] = useState<ArcadeProfile>(EMPTY_PROFILE);
   const [achievementPopup, setAchievementPopup] = useState('');
   const [activePowerups, setActivePowerups] = useState<ActivePowerup[]>([]);
@@ -322,6 +345,12 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
 
   // Load High Score
   useEffect(() => {
+    const savedPlayerName = localStorage.getItem(PLAYER_NAME_KEY)?.trim();
+    if (savedPlayerName) {
+      setPlayerName(savedPlayerName);
+      setPlayerNameLocked(true);
+    }
+
     const saved = localStorage.getItem('theblackbull_highscore');
     if (saved) {
       setHighScore(parseInt(saved, 10));
@@ -407,7 +436,6 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
     trail: [] as { y: number; opacity: number }[],
     stageBossSpawned: false,
     bossDefeated: false,
-    powerupDropCount: 0,
     laserCooldown: 0,
   });
 
@@ -450,6 +478,13 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
   }, [gameState, soundOn]);
 
   const startGame = () => {
+    const savedPlayerName = localStorage.getItem(PLAYER_NAME_KEY)?.trim();
+    const lifetimePlayerName = savedPlayerName || playerName.trim();
+    if (!lifetimePlayerName) return;
+    if (!savedPlayerName) localStorage.setItem(PLAYER_NAME_KEY, lifetimePlayerName);
+    setPlayerName(lifetimePlayerName);
+    setPlayerNameLocked(true);
+
     finishedRef.current = false;
     newHighScoreNotifiedRef.current = false;
     setGameState('playing');
@@ -484,7 +519,6 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       trail: [],
       stageBossSpawned: false,
       bossDefeated: false,
-      powerupDropCount: 0,
       laserCooldown: 0,
     };
 
@@ -682,11 +716,11 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
 
       if (gameState === 'playing') {
         r.godBullMode = r.level >= 5;
-        const baseSpeed = 5.5 + (r.level - 1) * 1.2 + (r.level >= 5 ? 1 : 0) +
+        const baseSpeed = 6.5 + (r.level - 1) * 1.5 + (r.level >= 5 ? 1.5 : 0) +
           Math.min(1.5, r.coins * 0.02) +
           (r.level === 6 ? Math.floor(r.frameCount / 1000) * 0.25 : 0);
         r.speed = Math.min(
-          24,
+          26,
           baseSpeed * ((r.activeUpgrades.speedBoost ?? 0) > now ? 1.8 : 1),
         );
 
@@ -740,11 +774,11 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         } else if (
           (r.score - r.levelStartScore < zone.bossAt ||
             (r.stageBossSpawned && !r.obstacles.some((obstacle) => obstacle.type === 'boss'))) &&
-          r.frameCount - r.lastSpawnTime > Math.max(70, 150 - r.speed * 8)
+          r.frameCount - r.lastSpawnTime > Math.max(52, 118 - r.speed * 5)
         ) {
           const rand = Math.random();
-          // Avoid spawning objects too close to each other
-          if (rand < 0.28) {
+          const hazardChance = Math.min(0.55, 0.38 + (r.level - 1) * 0.035);
+          if (rand < hazardChance) {
             const hazard = zone.hazards[Math.floor(Math.random() * zone.hazards.length)];
             r.obstacles.push({
               x: CANVAS_WIDTH + 50,
@@ -755,7 +789,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               label: hazard.label,
               passed: false,
             });
-          } else if (r.level === 3 && rand < 0.38) {
+          } else if (r.level === 3 && rand < hazardChance + 0.12) {
             r.obstacles.push({
               x: CANVAS_WIDTH + 50,
               y: CANVAS_HEIGHT - 180 - Math.random() * 65,
@@ -766,11 +800,13 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
               passed: false,
               bornFrame: r.frameCount,
             });
-          } else if (rand < 0.999) {
-            const upgradeDrop = r.powerupDropCount % 7 === 6;
+          } else {
+            const upgradeDrop = Math.random() < 0.18;
             if (upgradeDrop) {
-              const upgradeIndex = Math.floor(r.powerupDropCount / 7) % UPGRADE_OPTIONS.length;
-              const upgrade = UPGRADE_OPTIONS[upgradeIndex];
+              const availableUpgrades = UPGRADE_OPTIONS.filter(
+                (upgrade) => upgrade.id !== 'energyBoost' || r.lives < 3,
+              );
+              const upgrade = availableUpgrades[Math.floor(Math.random() * availableUpgrades.length)];
               r.collectibles.push({
                 x: CANVAS_WIDTH + 50,
                 y: CANVAS_HEIGHT - 110 - Math.random() * 110,
@@ -783,13 +819,24 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
                 upgradeId: upgrade.id,
               });
             } else {
-              const collectType = Math.random() > 0.03 ? 'coin' : 'meme';
+              const collectType = Math.random() > 0.01 ? 'coin' : 'meme';
               const coinY = CANVAS_HEIGHT - 110 - Math.random() * 110;
-              const coinCount = collectType === 'coin' && (r.activeUpgrades.coinMultiplier ?? 0) > now ? 2 : 1;
+              const coinCount = collectType === 'coin'
+                ? 7 + Math.floor((r.level - 1) / 2)
+                : 1;
+              const formation = Math.floor(Math.random() * 4);
               for (let coin = 0; coin < coinCount; coin++) {
+                const progress = coin / Math.max(1, coinCount - 1);
+                const offsetY = formation === 0
+                  ? 0
+                  : formation === 1
+                    ? Math.sin(coin * 0.9) * 20
+                    : formation === 2
+                      ? -Math.sin(progress * Math.PI) * 42
+                      : (progress - 0.5) * 44;
                 r.collectibles.push({
                   x: CANVAS_WIDTH + 50 + coin * 30,
-                  y: coinY - (coin % 2 === 1 ? 12 : 0),
+                  y: coinY + offsetY,
                   width: 25,
                   height: 25,
                   type: collectType,
@@ -801,7 +848,6 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
                 });
               }
             }
-            r.powerupDropCount++;
           }
           r.lastSpawnTime = r.frameCount;
         }
@@ -950,8 +996,11 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
             r.frameCount >= r.invulnerableUntil &&
             !obs.protectedHit
           ) {
-            if ((r.activeUpgrades.diamondHooves ?? 0) > now) {
-              obs.protectedHit = true;
+            obs.protectedHit = true;
+            r.invulnerableUntil = r.frameCount + 90;
+            if ((r.activeUpgrades.shield ?? 0) > now) {
+              r.activeUpgrades.shield = now;
+              setActivePowerups((current) => current.filter((powerup) => powerup.id !== 'shield'));
               for (let particle = 0; particle < 12; particle++) {
                 r.particles.push({
                   x: px + pw / 2,
@@ -964,27 +1013,13 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
                   decay: 0.04,
                 });
               }
-            } else if (r.level === 5) {
-              r.score += 100;
-              if (obs.type === 'boss') {
-                r.bossDefeated = true;
-                r.level = 6;
-                r.levelStartScore = r.score;
-                r.stageBossSpawned = true;
-                setLevel(6);
-                unlockSupercycle();
-                showAchievementPopup('SUPERCYCLE UNLOCKED · CT RUNS WITH ANSEM & THE BULL');
-              }
-              r.obstacles.splice(i, 1);
             } else {
               r.lives--;
               setLives(r.lives);
-              r.obstacles.splice(i, 1);
               r.playerY = CANVAS_HEIGHT - 110;
               r.playerVelocityY = 0;
               r.isJumping = false;
               r.doubleJumpsLeft = 2;
-              r.invulnerableUntil = r.frameCount + 90;
               if (r.lives <= 0) {
                 finishRun();
                 return;
@@ -1038,25 +1073,44 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
           // Draw Collectible
           ctx.save();
           if (col.type === 'coin') {
-            // Arcade collectible only; it has no on-chain value.
-            ctx.fillStyle = zoneAccent;
-            ctx.beginPath();
-            ctx.arc(col.x + col.width / 2, col.y + col.height / 2 + pulseY, col.width / 2, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Inner gold star border
-            ctx.strokeStyle = '#ffffff88';
+            const coinX = col.x + col.width / 2;
+            const coinY = col.y + col.height / 2 + pulseY;
+            const coinRadius = col.width / 2;
+            const spin = Math.max(0.22, Math.abs(Math.cos(r.frameCount * 0.12 + col.pulseOffset)));
+            const coinGradient = ctx.createLinearGradient(
+              col.x,
+              coinY - coinRadius,
+              col.x + col.width,
+              coinY + coinRadius,
+            );
+            coinGradient.addColorStop(0, '#fff3a3');
+            coinGradient.addColorStop(0.32, '#facc15');
+            coinGradient.addColorStop(0.68, '#e99a08');
+            coinGradient.addColorStop(1, '#fff0a0');
+            ctx.fillStyle = coinGradient;
+            ctx.strokeStyle = '#fff3bd';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.arc(col.x + col.width / 2, col.y + col.height / 2 + pulseY, col.width / 3, 0, Math.PI * 2);
+            ctx.ellipse(coinX, coinY, coinRadius * spin, coinRadius, 0, 0, Math.PI * 2);
+            ctx.fill();
             ctx.stroke();
-
-            // Dollar / Bull symbol
-            ctx.fillStyle = zone.background;
-            ctx.font = 'bold 12px "Space Grotesk", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('$', col.x + col.width / 2, col.y + col.height / 2 + pulseY);
+            ctx.strokeStyle = '#a16207';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.ellipse(coinX, coinY, coinRadius * 0.63 * spin, coinRadius * 0.63, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#fff8d6';
+            ctx.beginPath();
+            ctx.ellipse(
+              coinX - coinRadius * 0.28 * spin,
+              coinY - coinRadius * 0.3,
+              Math.max(1, coinRadius * 0.12 * spin),
+              coinRadius * 0.32,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill();
           } else if (col.type === 'upgrade') {
             const glow = 0.65 + Math.sin(r.frameCount * 0.14 + col.pulseOffset) * 0.2;
             ctx.shadowColor = '#c084fc';
@@ -1079,12 +1133,14 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
             ctx.arc(col.x + col.width / 2, col.y - 1 + pulseY, 6, Math.PI, 0);
             ctx.fill();
           }
-          ctx.save();
-          ctx.fillStyle = col.type === 'coin' ? '#fde68a' : col.type === 'upgrade' ? '#f5d0fe' : '#fbcfe8';
-          ctx.font = 'bold 7px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(col.label, col.x + col.width / 2, col.y - 5 + pulseY);
-          ctx.restore();
+          if (col.type !== 'coin') {
+            ctx.save();
+            ctx.fillStyle = col.type === 'upgrade' ? '#f5d0fe' : '#fbcfe8';
+            ctx.font = 'bold 7px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(col.label, col.x + col.width / 2, col.y - 5 + pulseY);
+            ctx.restore();
+          }
           ctx.restore();
 
           // Collision check
@@ -1104,21 +1160,44 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
             if (col.type === 'upgrade' && col.upgradeId) {
               const upgrade = UPGRADE_OPTIONS.find((option) => option.id === col.upgradeId);
               if (upgrade) {
-                const expiresAt = Date.now() + upgrade.duration * 1000;
-                r.activeUpgrades[upgrade.id] = expiresAt;
-                setActivePowerups((current) => [
-                  ...current.filter((active) => active.id !== upgrade.id),
-                  {
-                    id: upgrade.id,
-                    name: upgrade.name,
-                    expiresAt,
-                    remainingSeconds: upgrade.duration,
-                  },
-                ]);
-                showAchievementPopup(`${upgrade.name.toUpperCase()} · ${upgrade.duration}s`);
+                if (upgrade.id === 'energyBoost') {
+                  r.lives = Math.min(3, r.lives + 1);
+                  setLives(r.lives);
+                  showAchievementPopup(`ENERGY RESTORED · ${r.lives} ${r.lives === 1 ? 'LIFE' : 'LIVES'}`);
+                } else {
+                  const expiresAt = Date.now() + upgrade.duration * 1000;
+                  const isCoinMultiplier = upgrade.id.startsWith('coinMultiplier');
+                  if (isCoinMultiplier) {
+                    for (const multiplierId of [
+                      'coinMultiplier2x',
+                      'coinMultiplier4x',
+                      'coinMultiplier8x',
+                    ] as const) {
+                      delete r.activeUpgrades[multiplierId];
+                    }
+                  }
+                  r.activeUpgrades[upgrade.id] = expiresAt;
+                  setActivePowerups((current) => [
+                    ...current.filter((active) => active.id !== upgrade.id && (
+                      !isCoinMultiplier || !active.id.startsWith('coinMultiplier')
+                    )),
+                    {
+                      id: upgrade.id,
+                      name: upgrade.name,
+                      expiresAt,
+                      remainingSeconds: upgrade.duration,
+                    },
+                  ]);
+                  showAchievementPopup(`${upgrade.name.toUpperCase()} · ${upgrade.duration}s`);
+                }
               }
             } else if (col.type === 'coin') {
-              r.coins += 1;
+              const coinMultiplier = ([
+                ['coinMultiplier8x', 8],
+                ['coinMultiplier4x', 4],
+                ['coinMultiplier2x', 2],
+              ] as const).find(([upgradeId]) => (r.activeUpgrades[upgradeId] ?? 0) > Date.now())?.[1] ?? 1;
+              r.coins += coinMultiplier;
             }
             r.score += r.godBullMode ? 500 : 250;
             setCoinsCollected(r.coins);
@@ -1169,7 +1248,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
       const px = 100;
       const py = r.playerY;
 
-      if (gameState === 'playing' && (r.activeUpgrades.diamondHooves ?? 0) > now) {
+      if (gameState === 'playing' && (r.activeUpgrades.shield ?? 0) > now) {
         ctx.save();
         ctx.strokeStyle = 'rgba(103, 232, 249, 0.9)';
         ctx.fillStyle = 'rgba(34, 211, 238, 0.09)';
@@ -1181,6 +1260,11 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         ctx.fill();
         ctx.stroke();
         ctx.restore();
+      }
+
+      ctx.save();
+      if (gameState === 'playing' && r.frameCount < r.invulnerableUntil) {
+        ctx.globalAlpha = Math.floor(r.frameCount / 6) % 2 === 0 ? 0.2 : 1;
       }
 
       if (gameState === 'playing' && r.level === 6) {
@@ -1683,6 +1767,8 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
 
       ctx.restore();
 
+      ctx.restore();
+
       // --- Draw Overhead Tags for Ansem & Black Bull ---
       if (gameState === 'playing') {
         // 1. Tag for Ansem
@@ -1722,7 +1808,7 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
         const bullTagW = ctx.measureText(bullTagText).width + 8;
         const bullTagH = 13;
         const bullTagX = px + 78 - bullTagW / 2;
-        const bullTagY = py + 14 + spiritFloatY - 32;
+        const bullTagY = py + 14 + spiritFloatY - 78;
 
         ctx.beginPath();
         if (ctx.roundRect) {
@@ -2222,11 +2308,13 @@ export default function MiniGame({ onGameOver }: MiniGameProps) {
                     type="text"
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value.substring(0, 16))}
+                    disabled={playerNameLocked}
                     placeholder="Enter Bull Tag"
                     className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-center font-mono text-sm text-white outline-none focus:border-amber-500/50 sm:w-auto"
                   />
                   <button
                     onClick={startGame}
+                    disabled={!playerName.trim() && !playerNameLocked}
                     className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-2.5 text-sm font-black text-black shadow-[0_4px_15px_rgba(245,158,11,0.25)] transition-all hover:bg-amber-400 sm:w-auto"
                   >
                     <Play className="w-4 h-4 fill-black" />
