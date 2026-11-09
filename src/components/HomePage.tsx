@@ -15,7 +15,7 @@ const destinations = [
   {
     href: '/token-data',
     title: 'Explore token data',
-    description: 'Follow the live $ANSEM market chart and view current token data.',
+    description: 'Check the live $ANSEM market chart.',
     icon: ChartNoAxesCombined,
     action: 'View token data',
   },

@@ -1,6 +1,6 @@
 # The Black Bull
 
-A community arcade and read-only information hub for $ANSEM. The arcade is a browser game; its scores and collectibles have no on-chain value.
+A community arcade and read-only information hub for $ANSEM. The arcade is a Browser/App game; its scores and collectibles have no on-chain value.
 
 ## Run locally
 
