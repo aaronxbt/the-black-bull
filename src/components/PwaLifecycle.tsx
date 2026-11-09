@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -8,6 +9,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export default function PwaLifecycle() {
+  const pathname = usePathname();
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [isOffline, setIsOffline] = useState(false);
@@ -120,7 +122,14 @@ export default function PwaLifecycle() {
     setWaitingWorker(null);
   };
 
-  if (!isOffline && !installPrompt && !waitingWorker && !showInstallGuide) return null;
+  const showInstallOptions = pathname === '/';
+  if (
+    !isOffline &&
+    !waitingWorker &&
+    (!showInstallOptions || (!installPrompt && !showInstallGuide))
+  ) {
+    return null;
+  }
 
   return (
     <aside className="pwa-notice" aria-live="polite" aria-label="App status">
@@ -137,7 +146,7 @@ export default function PwaLifecycle() {
           </button>
         </div>
       )}
-      {!isOffline && installPrompt && (
+      {!isOffline && showInstallOptions && installPrompt && (
         <div className="pwa-notice__row">
           <p className="pwa-notice__message">Install The Black Bull on this device.</p>
           <button className="pwa-notice__button" onClick={installApp} type="button">
@@ -145,7 +154,7 @@ export default function PwaLifecycle() {
           </button>
         </div>
       )}
-      {!isOffline && !installPrompt && showInstallGuide && (
+      {!isOffline && showInstallOptions && !installPrompt && showInstallGuide && (
         <p className="pwa-notice__message">
           {!serviceWorkerSupported
             ? 'Install and offline support require a secure HTTPS connection.'
