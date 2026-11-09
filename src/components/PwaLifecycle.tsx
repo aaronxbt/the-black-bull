@@ -11,9 +11,10 @@ export default function PwaLifecycle() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [isOffline, setIsOffline] = useState(false);
-  const [showIosInstallGuide, setShowIosInstallGuide] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [serviceWorkerReady, setServiceWorkerReady] = useState(false);
   const [serviceWorkerSupported, setServiceWorkerSupported] = useState(true);
+  const [serviceWorkerError, setServiceWorkerError] = useState(false);
   const [isIosDevice, setIsIosDevice] = useState(false);
   const shouldReload = useRef(false);
 
@@ -30,7 +31,7 @@ export default function PwaLifecycle() {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
       ('standalone' in navigator && navigator.standalone === true);
     setIsIosDevice(isIos);
-    setShowIosInstallGuide(!isStandalone);
+    setShowInstallGuide(!isStandalone);
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
     window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
@@ -46,13 +47,24 @@ export default function PwaLifecycle() {
       navigator.serviceWorker.register('/sw.js')
         .then((result) => {
           registration = result;
-          setServiceWorkerReady(true);
+          if (result.active) setServiceWorkerReady(true);
           if (result.waiting && navigator.serviceWorker.controller) {
             setWaitingWorker(result.waiting);
           }
 
+          const watchWorker = (worker: ServiceWorker | null) => {
+            worker?.addEventListener('statechange', () => {
+              if (worker.state === 'activated') setServiceWorkerReady(true);
+              if (worker.state === 'redundant' && !navigator.serviceWorker.controller) {
+                setServiceWorkerError(true);
+              }
+            });
+          };
+
+          watchWorker(result.installing);
           result.addEventListener('updatefound', () => {
             const installingWorker = result.installing;
+            watchWorker(installingWorker);
             installingWorker?.addEventListener('statechange', () => {
               if (
                 installingWorker.state === 'installed' &&
@@ -66,6 +78,7 @@ export default function PwaLifecycle() {
         })
         .catch((error: unknown) => {
           console.error('Service worker registration failed.', error);
+          setServiceWorkerError(true);
         });
 
       const checkForUpdates = () => {
@@ -107,7 +120,7 @@ export default function PwaLifecycle() {
     setWaitingWorker(null);
   };
 
-  if (!isOffline && !installPrompt && !waitingWorker && !showIosInstallGuide) return null;
+  if (!isOffline && !installPrompt && !waitingWorker && !showInstallGuide) return null;
 
   return (
     <aside className="pwa-notice" aria-live="polite" aria-label="App status">
@@ -132,10 +145,12 @@ export default function PwaLifecycle() {
           </button>
         </div>
       )}
-      {!isOffline && !installPrompt && showIosInstallGuide && (
+      {!isOffline && !installPrompt && showInstallGuide && (
         <p className="pwa-notice__message">
           {!serviceWorkerSupported
             ? 'Install and offline support require a secure HTTPS connection.'
+            : serviceWorkerError
+              ? 'Offline support could not start. Refresh while online to try again.'
             : serviceWorkerReady && isIosDevice
             ? 'Install The Black Bull: tap Share in Safari, then choose “Add to Home Screen”.'
             : serviceWorkerReady
