@@ -18,4 +18,4 @@ The service worker caches the app's main pages, offline page, and branding durin
 
 The app does not connect to wallets, request signatures, or submit transactions. The balance lookup accepts only a public Solana address and queries public on-chain data. Never enter a seed phrase or private key.
 
-Market data is provided by third parties and can be delayed or unavailable. No fabricated sample prices or balances are shown when an upstream service fails. Crypto assets are volatile; this site is not financial advice.
+Market data is provided by third parties and can be delayed or unavailable. No fabricated sample prices or balances are shown when an upstream service fails. Crypto assets are volatile; this site is not financial advice (NFA)
